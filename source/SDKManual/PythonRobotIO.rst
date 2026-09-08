@@ -851,3 +851,136 @@ IO配置相關的SDK代碼示例
 
     # 調用測試函數
     TestIOConfig(robot)
+
+安全雙通道CI功能配置
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetSafetyDIConfig(self, ID, config)``"
+    "描述", "安全雙通道CI功能配置"
+    "必選參數", "
+    - ``ID``：雙通道ID; [0-3]
+    - ``config``：功能配置; 0-無配置; 201-外部急停輸入信號1; 202-外部急停輸入信號2; 203-一級縮減模式; 204-二級縮減模式; 205-三級縮減模式;
+                           206-常規停止; 207-安全牆1; 208-安全牆2; 209-安全牆3; 210-安全牆4; 211-安全牆5; 212-安全牆6; 213-安全牆7;
+                           214-安全牆8; 215-安全停止重置;
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"
+
+安全雙通道CO功能配置
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetSafetyDOConfig(self, ID, config)``"
+    "描述", "安全雙通道CO功能配置"
+    "必選參數", "
+    - ``ID``：雙通道ID; [0-3]
+    - ``config``： 功能配置; 0-無配置; 201-急停輸出信號1; 202-急停輸出信號2; 203-安全狀態輸出; 204-保護性停止狀態輸出; 205-機器人運動中; 206-機器人縮減模式; 207-機器人非縮減模式;
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"
+
+安全雙通道IO功能配置代碼示例    
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: python
+    :linenos:
+
+    from fairino import Robot
+    import time
+
+    def main():
+        # 與機器人控制器建立連線
+        robot = Robot.RPC('192.168.58.2')
+        time.sleep(0.5)  # 等待連線和資料接收
+
+        print("========== Safety IO Config Test ==========")
+
+        # ========== 設定安全DI配置 ==========
+        print("\n--- Set Safety DI Configuration ---")
+        rtn = robot.SetSafetyDIConfig(0, 201)
+        print(f"SetSafetyDIConfig(0, 201) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDIConfig(1, 202)
+        print(f"SetSafetyDIConfig(1, 202) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDIConfig(2, 203)
+        print(f"SetSafetyDIConfig(2, 203) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDIConfig(3, 204)
+        print(f"SetSafetyDIConfig(3, 204) rtn is {rtn}")
+
+        # 獲取DI配置
+        rtn, getDIConfig = robot.GetDIConfig()
+        print(f"GetDIConfig rtn is {rtn}, value is {getDIConfig[0]} {getDIConfig[1]} {getDIConfig[2]} {getDIConfig[3]} {getDIConfig[4]} {getDIConfig[5]} {getDIConfig[6]} {getDIConfig[7]}")
+
+        # ========== 清除安全DI配置 ==========
+        print("\n--- Clear Safety DI Configuration ---")
+        rtn = robot.SetSafetyDIConfig(0, 0)
+        print(f"SetSafetyDIConfig(0, 0) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDIConfig(1, 0)
+        print(f"SetSafetyDIConfig(1, 0) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDIConfig(2, 0)
+        print(f"SetSafetyDIConfig(2, 0) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDIConfig(3, 0)
+        print(f"SetSafetyDIConfig(3, 0) rtn is {rtn}")
+
+        # 獲取DI配置以驗證清除
+        rtn, getDIConfig = robot.GetDIConfig()
+        print(f"GetDIConfig rtn is {rtn}, value is {getDIConfig[0]} {getDIConfig[1]} {getDIConfig[2]} {getDIConfig[3]} {getDIConfig[4]} {getDIConfig[5]} {getDIConfig[6]} {getDIConfig[7]}")
+
+        # ========== 設定安全DO配置 ==========
+        print("\n--- Set Safety DO Configuration ---")
+        rtn = robot.SetSafetyDOConfig(0, 204)
+        print(f"SetSafetyDOConfig(0, 204) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDOConfig(1, 205)
+        print(f"SetSafetyDOConfig(1, 205) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDOConfig(2, 206)
+        print(f"SetSafetyDOConfig(2, 206) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDOConfig(3, 207)
+        print(f"SetSafetyDOConfig(3, 207) rtn is {rtn}")
+
+        # 獲取DO配置
+        rtn, getDOConfig = robot.GetDOConfig()
+        print(f"GetDOConfig rtn is {rtn}, value is {getDOConfig[0]} {getDOConfig[1]} {getDOConfig[2]} {getDOConfig[3]} {getDOConfig[4]} {getDOConfig[5]} {getDOConfig[6]} {getDOConfig[7]}")
+
+        # ========== 清除安全DO配置 ==========
+        print("\n--- Clear Safety DO Configuration ---")
+        rtn = robot.SetSafetyDOConfig(0, 0)
+        print(f"SetSafetyDOConfig(0, 0) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDOConfig(1, 0)
+        print(f"SetSafetyDOConfig(1, 0) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDOConfig(2, 0)
+        print(f"SetSafetyDOConfig(2, 0) rtn is {rtn}")
+
+        rtn = robot.SetSafetyDOConfig(3, 0)
+        print(f"SetSafetyDOConfig(3, 0) rtn is {rtn}")
+
+        # 獲取DO配置以驗證清除
+        rtn, getDOConfig = robot.GetDOConfig()
+        print(f"GetDOConfig rtn is {rtn}, value is {getDOConfig[0]} {getDOConfig[1]} {getDOConfig[2]} {getDOConfig[3]} {getDOConfig[4]} {getDOConfig[5]} {getDOConfig[6]} {getDOConfig[7]}")
+
+        time.sleep(2)
+
+        # 關閉連線
+        robot.CloseRPC()
+        time.sleep(1)
+
+        print("\n========== Test Complete ==========")
+
+
+    if __name__ == "__main__":
+        main()    

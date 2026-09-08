@@ -343,6 +343,53 @@
       return 0;
     }
 
+等待夾爪運動狀態
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 等待夾爪運動狀態(僅末端開放協定定義，已適配設備獲取的運動狀態為透傳值)
+    * @param [in] status 0-運動未完成，1-運動完成未偵測到物體 2-運動完成偵測到物體
+    * @param [in] timeout 逾時時間（ms） -1永久等待
+    * @param [in] strategy 0-停止報錯，1-繼續運行
+    * @param [in] type 0-平行夾爪，1-旋轉夾爪
+    * @return 錯誤碼
+    */
+    errno_t GripperWaitMotionDone(int status, int timeout, int strategy, int type);
+    
+等待夾爪運動狀態代碼示例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: c++
+    :linenos:
+
+    int TestGripperWaitMotionDone()
+    {
+    ROBOT_STATE_PKG pkg = {};
+    FRRobot robot;
+    robot.LoggerInit();
+    robot.SetLoggerLevel(1);
+    robot.SetReConnectParam(true, 30000, 500);
+    int rtn = robot.RPC("192.168.58.2");
+    if (rtn != 0)
+    {
+        return -1;
+    }
+    for (int i = 0; i < 10; i++)
+    {
+        rtn = robot.MoveGripper(1, 0, 10, 100, 30000, 0, 0, 0, 0, 0);
+        printf("MoveGripper(Open) ret=%d\n", rtn);
+        rtn = robot.GripperWaitMotionDone(1, 10000, 0, 0);
+        printf("GripperWaitMotionDone(Wait for motion completed without object detection) ret=%d\n", rtn);
+        rtn = robot.MoveGripper(1, 90, 10, 100, 30000, 0, 0, 0, 0, 0);
+        printf("MoveGripper(Close) ret=%d\n", rtn);
+        rtn = robot.GripperWaitMotionDone(1, 10000, 0, 0);
+        printf("GripperWaitMotionDone(Wait for motion completed without object detection) ret=%d\n", rtn);
+    }
+    robot.Sleep(1000);
+    robot.CloseRPC();
+    robot.Sleep(1000);
+    }
 
 傳動帶啓動、停止
 +++++++++++++++++++++++++++++++++++++++++++++
@@ -1954,6 +2001,159 @@ SmartTool按鈕代碼示例
         }
         robot.CloseRPC();
     } 
+
+雷射記錄復現 + 擴展軸非同步運動 + 定點擺動代碼示例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    void TestLaserRecordReplayExaxisWithWave()
+    {
+    ROBOT_STATE_PKG pkg = {};
+    FRRobot robot = {};
+    robot.LoggerInit();
+    robot.SetLoggerLevel(1);
+    robot.SetReConnectParam(true, 30000, 500);
+    int rtn = robot.RPC("192.168.58.2");
+    if (rtn != 0)
+    {
+        return;
+    }
+    JointPos startjointPos = JointPos(105.600, -65.393, -93.638, -79.687, 79.175, 134.046);
+    DescPose startdescPose = DescPose(42.376, 533.597, 362.564, -34.957, -0.564, 169.063);
+    JointPos endjointPos = JointPos(105.600, -65.393, -93.638, -79.687, 79.175, 134.046);
+    DescPose enddescPose = DescPose(42.376, 533.597, 362.564, -34.957, -0.564, 169.063);
+    DescPose offdese = DescPose(0, 0, 0, 0, 0, 0);
+    ExaxisPos exaxis0Pos(0, 134.296, 0, 0);
+    ExaxisPos exaxis1Pos(0, 74.335, 0, 0);
+    // MoveJ 到安全點（擴展軸 0,174.957,0,0）
+    rtn = robot.MoveJ(&startjointPos, &startdescPose, 5, 0, 100, 100, 50, &exaxis0Pos, -1, 0, &offdese);
+    printf("MoveJ start: %d\n", rtn);
+    // 擴展軸非同步移動到起始位置 105.003
+    rtn = robot.ExtAxisMove(exaxis1Pos, 50, -1);
+    printf("ExtAxisMove 105.003: %d\n", rtn);
+    robot.Sleep(3000);
+    // MoveL 到起始點
+    rtn = robot.MoveL(&endjointPos, &enddescPose, 5, 0, 100, 100, 50, -1, 0, &exaxis1Pos, 0, 0, &offdese, 100, 0, 0, 10);
+    printf("MoveL end: %d\n", rtn);
+    // 開始雷射記錄
+    rtn = robot.LaserSensorRecord1(2, 10);
+    printf("LaserSensorRecord start: %d\n", rtn);
+    // 記錄過程中擴展軸移動到 174.957
+    rtn = robot.ExtAxisMove(exaxis0Pos, 50, -1);
+    printf("ExtAxisMove 174.957: %d\n", rtn);
+    robot.Sleep(3000);
+    // 停止雷射記錄
+    rtn = robot.LaserSensorRecord1(0, 10);
+    printf("LaserSensorRecord stop: %d\n", rtn);
+    // 擴展軸回到 105.003，MoveL 返回起始點
+    rtn = robot.ExtAxisMove(exaxis1Pos, 50, -1);
+    printf("ExtAxisMove back: %d\n", rtn);
+    // MoveL 到起始點
+    rtn = robot.MoveL(&endjointPos, &enddescPose, 5, 0, 100, 100, 50, -1, 0, &exaxis1Pos, 0, 0, &offdese, 100, 0, 0, 10);
+    printf("MoveL back: %d\n", rtn);
+    // PTP 移動到雷射記錄焊縫起始點
+    rtn = robot.MoveToLaserRecordStart(0, 30);
+    printf("MoveToLaserRecordStart: %d\n", rtn);
+    // 開始復現
+    rtn = robot.LaserSensorRecord1(3, 10);
+    printf("LaserSensorRecord replay: %d\n", rtn);
+    // 開始定點擺動
+    DescPose refPoint = DescPose(49.381, 533.608, 362.556, -34.961, -0.564, 169.062);
+    rtn = robot.OriginPointWeaveStart(0, 1, refPoint, 5);
+    printf("OriginPointWeaveStart: %d\n", rtn);
+    // 擺動過程中擴展軸移動到 174.957
+    rtn = robot.ExtAxisMove(exaxis0Pos, 50, -1);
+    printf("ExtAxisMove replay: %d\n", rtn);
+    // 停止擺動
+    rtn = robot.OriginPointWeaveEnd();
+    printf("OriginPointWeaveEnd: %d\n", rtn);
+    // 停止復現
+    rtn = robot.LaserSensorRecord1(0, 10);
+    printf("LaserSensorRecord stop: %d\n", rtn);
+    robot.CloseRPC();
+    robot.Sleep(1000);
+    }
+                                                            
+雷射記錄復現 + 普通擺動代碼示例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    void TestLaserReproduceNormalWeave()
+    {
+    ROBOT_STATE_PKG pkg = {};
+    FRRobot robot = {};
+    robot.LoggerInit();
+    robot.SetLoggerLevel(1);
+    robot.SetReConnectParam(true, 30000, 500);
+    int rtn = robot.RPC("192.168.58.2");
+    if (rtn != 0)
+    {
+        return;
+    }
+
+    JointPos startjointPos = JointPos(68.930, -70.217, -121.821, -75.522, 91.216, 137.289);
+    DescPose startdescPose = DescPose(216.097, 304.517, 34.164, -3.871, 0.792, 132.864);
+    JointPos endjointPos = JointPos(58.092, -78.843, -115.569, -73.420, 91.662, 126.457);
+    DescPose enddescPose = DescPose(296.276, 307.453, 34.803, -3.868, 0.783, 132.864);
+    DescPose offdese = DescPose(0, 0, 0, 0, 0, 0);
+    ExaxisPos exaxis0Pos(0, 174.957, 0, 0);
+    ExaxisPos exaxis1Pos(0, 105.003, 0, 0);
+
+    robot.Sleep(1000);
+
+    // MoveL 到起始位置（擴展軸 0,174.957,0,0）
+    rtn = robot.MoveL(&startjointPos, &startdescPose, 5, 0, 100, 100, 100, -1, 0, &exaxis0Pos, 0, 0, &offdese, 100, 0, 0, 10);
+    printf("MoveL start: %d\n", rtn);
+
+    // 開始雷射記錄
+    rtn = robot.LaserSensorRecord1(2, 10);
+    printf("LaserSensorRecord start: %d\n", rtn);
+
+    // MoveL 到結束位置
+    rtn = robot.MoveL(&endjointPos, &enddescPose, 5, 0, 100, 100, 100, -1, 0, &exaxis0Pos, 0, 0, &offdese, 100, 0, 0, 10);
+    printf("MoveL end: %d\n", rtn);
+
+    // 停止雷射記錄
+    rtn = robot.LaserSensorRecord1(0, 10);
+    printf("LaserSensorRecord stop: %d\n", rtn);
+
+    // MoveL 返回起始位置
+    rtn = robot.MoveL(&startjointPos, &startdescPose, 5, 0, 100, 100, 100, -1, 0, &exaxis0Pos, 0, 0, &offdese, 100, 0, 0, 10);
+    printf("MoveL back: %d\n", rtn);
+
+    // LIN 移動到雷射記錄焊縫起始點
+    rtn = robot.MoveToLaserRecordStart(1, 30);
+    printf("MoveToLaserRecordStart: %d\n", rtn);
+
+    // 開始普通擺動
+    rtn = robot.WeaveStart(0);
+    printf("WeaveStart: %d\n", rtn);
+
+    // 開始復現記錄
+    rtn = robot.LaserSensorRecord1(3, 10);
+    printf("LaserSensorRecord replay: %d\n", rtn);
+
+    // 雷射追蹤復現運動
+    rtn = robot.MoveLTR();
+    printf("MoveLTR: %d\n", rtn);
+
+    robot.Sleep(3000);
+
+    // 停止復現記錄
+    rtn = robot.LaserSensorRecord1(0, 10);
+    printf("LaserSensorRecord stop: %d\n", rtn);
+
+    // 停止普通擺動
+    rtn = robot.WeaveEnd(0);
+    printf("WeaveEnd: %d\n", rtn);
+
+    robot.CloseRPC();
+    robot.Sleep(1000);
+    }
 
 末端透傳功能打開關閉
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++

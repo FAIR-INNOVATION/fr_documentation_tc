@@ -2007,3 +2007,139 @@ FIR濾波代碼示例
 
     if __name__ == "__main__":
         main()    
+
+關節空間伺服模式運動(支援多點位一次輸入)    
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: python
+    :linenos: 
+    
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``ServoJMultiPos(self, joint_pos, axisPos, acc=0.0, vel=0.0, cmdT=0.008, filterT=0.0, gain=0.0, id=0, cmdType=0)``"
+    "描述", "關節空間伺服模式運動(支援多點位一次輸入)"
+    "必選參數", "
+    - ``joint_pos``: 目標關節位置集合(最多支援10組),單位deg，二維列表，每個元素為6個關節位置
+    - ``axisPos``: 外部軸位置,單位mm，4個元素
+    - ``acc``: 加速度百分比，範圍[0~100],暫不開放，預設為0.0
+    - ``vel``: 速度百分比，範圍[0~100]，暫不開放，預設為0.0
+    - ``cmdT``: 指令下發週期，單位s，建議範圍[0.001~0.0016]，預設為0.008
+    - ``filterT``: 濾波時間，單位s，暫不開放，預設為0.0
+    - ``gain``: 目標位置的比例放大器，暫不開放，預設為0.0
+    - ``id``: servoJ指令ID,預設為0
+    - ``cmdType``: 命令傳輸類型，0=XML-RPC，1=UDP透傳
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode
+    - ``servoJCmdCount``: ServoJ指令點位計數[0-10000] (僅XML-RPC方式返回)"   
+        
+關節空間伺服模式運動(多點位輸入)代碼示例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: python
+    :linenos:     
+
+    from fairino import Robot
+    import time
+
+    def main():
+        # 與機器人控制器建立連線
+        robot = Robot.RPC('192.168.58.2')
+        time.sleep(0.5)  # 等待連線和資料接收
+
+        # ========== 讀取關節軌跡檔案 ==========
+        file_path = "C://Users/lenovo/Desktop/ServoJPath.txt"
+        all_joint_data = []
+
+        try:
+            with open(file_path, 'r') as fin:
+                for line in fin:
+                    parts = line.strip().split()
+                    if len(parts) >= 6:
+                        # 跳過第一列（索引列），取第2~7列（索引1~6）
+                        one_pose = [float(parts[i]) for i in range(1, 7)]
+                        all_joint_data.append(one_pose)
+        except FileNotFoundError:
+            print("無法開啟檔案 ServoJPath.txt")
+            return
+
+        print(f"一共讀取到 {len(all_joint_data)} 組關節位置")
+
+        # ========== 建構往返路徑（正向 + 反向，去掉重複端點） ==========
+        back_forth_path = all_joint_data.copy()
+        # 從倒數第二個開始反向追加（去掉重複的終點）
+        for i in range(len(all_joint_data) - 2, -1, -1):
+            back_forth_path.append(all_joint_data[i])
+
+        print(f"往返路徑總點數: {len(back_forth_path)}")
+
+        epos = [0.0, 0.0, 0.0, 0.0]
+        offset_pos = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+        # 移動到起始位置
+        robot.MoveJ(joint_pos=all_joint_data[0], tool=0, user=0,
+                    vel=100, acc=100, ovl=100, exaxis_pos=epos,
+                    blendT=-1, offset_flag=0, offset_pos=offset_pos)
+
+        time.sleep(1)
+
+        # ========== 主迴圈 ==========
+        while True:
+            # 復位所有錯誤
+            robot.ResetAllError()
+
+            # 移動到起始位置
+            robot.MoveJ(joint_pos=all_joint_data[0], tool=0, user=0,
+                        vel=100, acc=100, ovl=100, exaxis_pos=epos,
+                        blendT=-1, offset_flag=0, offset_pos=offset_pos)
+
+            move_count = 0
+            total_points = len(back_forth_path)
+
+            while move_count < total_points - 10:
+                # 獲取機器人即時狀態
+                rtn, pkg = robot.GetRobotRealTimeState()
+
+                # 計算單次可發送的ServoJ命令數量
+                single_servo_j_count = 50 - pkg.mc_queue_len
+                if single_servo_j_count <= 0:
+                    time.sleep(0.1)
+                    continue
+
+                if single_servo_j_count > 10:
+                    single_servo_j_count = 10
+
+                # 建構本次要發送的關節位置列表（二維列表，每個元素包含6個關節角度）
+                joint_pos_list = []
+                for j in range(single_servo_j_count):
+                    if move_count < total_points:
+                        joint_pos_list.append(back_forth_path[move_count])
+                        move_count += 1
+                    else:
+                        break
+
+                # 發送多點ServoJ命令
+                axis_pos = [0.0, 0.0, 0.0, 0.0]
+                # 注意參數順序: joint_pos, axisPos, acc, vel, cmdT, filterT, gain, id, cmdType
+                # acc=100.0 對應C++的100.0, vel=100.0 對應C++的100.0
+                rtn, servo_j_cmd_count = robot.ServoJMultiPos(joint_pos_list, axis_pos,
+                                                            acc=100.0, vel=100.0,
+                                                            cmdT=0.008, filterT=0.008,
+                                                            gain=1.0, id=0, cmdType=0)
+                if rtn != 0:
+                    print(f"ServoJMultiPos 執行失敗，錯誤碼: {rtn}")
+                    break
+
+                # 列印偵錯資訊
+                print(f"發送 {len(joint_pos_list)} 個點位，ServoJ命令計數: {servo_j_cmd_count}")
+
+            time.sleep(4)
+
+        # 關閉連線（正常情況下不會執行到這裡）
+        robot.CloseRPC()
+
+
+    if __name__ == "__main__":
+        main()        

@@ -122,6 +122,19 @@
     */
     errno_t ShutDownRobotOS();
 
+切換手動高速模式
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 切換手動高速模式
+    * @param [in] state 0-退出手動高速；1-進入手動高速
+    * @return 錯誤碼
+    */
+    errno_t HiSpeedManualSwitch(int state);    
+
 設置與機器人通訊重連參數
 ++++++++++++++++++++++++++++++++++++++++++
 .. versionadded:: C++SDK-v2.1.5.0

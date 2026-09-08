@@ -2129,3 +2129,214 @@ SmartTool按鈕代碼示例
             time.sleep(1)
 
     main(robot)
+
+等待夾爪運動狀態
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``GripperWaitMotionDone(self, status, timeout, strategy, type)``"
+    "描述", "等待夾爪運動狀態"
+    "必選參數", "
+    - ``status``：0-運動未完成，1-運動完成未偵測到物體，2-運動完成偵測到物體
+    - ``timeout``：逾時時間（ms），-1永久等待
+    - ``strategy``：0-停止報錯，1-繼續運行
+    - ``type``：0-平行夾爪，1-旋轉夾爪
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"    
+
+等待夾爪運動狀態代碼示例    
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: python
+    :linenos:  
+
+    from fairino import Robot
+    import time
+
+
+    def main():
+        # 與機器人控制器建立連線
+        robot = Robot.RPC('192.168.58.2')
+        time.sleep(0.5)  # 等待連線和資料接收
+
+        print("========== 夾爪等待運動完成測試 ==========")
+
+        # ========== 夾爪張開 ==========
+        rtn = robot.MoveGripper(1, 0, 100, 100, 30000, 0, 0, 0, 0, 0)
+        print(f"MoveGripper(張開) ret={rtn}")
+        time.sleep(4)
+
+        # ========== 夾爪閉合 ==========
+        rtn = robot.MoveGripper(1, 90, 100, 100, 30000, 0, 0, 0, 0, 0)
+        print(f"MoveGripper(閉合) ret={rtn}")
+
+        # ========== 等待運動完成（未偵測到物體，逾時30s，停止報錯） ==========
+        rtn = robot.GripperWaitMotionDone(1, 30000, 0, 0)
+        print(f"GripperWaitMotionDone(等待完成未偵測到物體) ret={rtn}")
+
+        # ========== 夾爪張開 ==========
+        rtn = robot.MoveGripper(1, 0, 100, 100, 30000, 0, 0, 0, 0, 0)
+        print(f"MoveGripper(張開) ret={rtn}")
+
+        print("========== 測試完成 ==========")
+
+        # 關閉連線
+        robot.CloseRPC()
+
+
+    if __name__ == "__main__":
+        main()    
+
+雷射記錄復現 + 擴展軸非同步運動 + 定點擺動代碼示例    
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: python
+    :linenos:         
+
+    def test_laser_record_replay_exaxis_with_wave():
+    print("\n========== 雷射記錄復現 + 擴展軸非同步運動 + 定點擺動 ==========")
+
+    startjointPos = [105.600,-65.393,-93.638,-79.687,79.175,134.046]
+    startdescPose = [42.376,533.597,362.564,-34.957,-0.564,169.063]
+    endjointPos = [105.600,-65.393,-93.638,-79.687,79.175,134.046]
+    enddescPose = [42.376,533.597,362.564,-34.957,-0.564,169.063]
+    offdese = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    # MoveJ 到安全點（擴展軸 0,134.296,0,0）
+    rtn = robot.MoveJ(joint_pos=startjointPos, desc_pos=startdescPose, tool=5, user=0,
+                        vel=100, acc=100, ovl=50, exaxis_pos=[0, 134.296, 0, 0],
+                        blendT=-1, offset_flag=0, offset_pos=offdese)
+    print(f"MoveJ start: {rtn}")
+
+    # 擴展軸非同步運動到 74.335 起始點
+    rtn = robot.ExtAxisMove([0, 74.335, 0, 0], 50, -1)
+    print(f"ExtAxisMove 74.335: {rtn}")
+    time.sleep(3)
+
+    # MoveL 到起始點
+    rtn = robot.MoveL(joint_pos=endjointPos, desc_pos=enddescPose, tool=5, user=0,
+                        vel=100, acc=100, ovl=50, blendR=-1, offset_flag=0,
+                        exaxis_pos=[0, 74.335, 0, 0], search=0,
+                        offset_pos=offdese)
+    print(f"MoveL end: {rtn}")
+
+    # 開始雷射記錄
+    rtn = robot.LaserSensorRecord1(2, 10)
+    print(f"LaserSensorRecord start: {rtn}")
+
+    # 記錄過程中擴展軸運動到 134.296
+    rtn = robot.ExtAxisMove([0, 134.296, 0, 0], 50, -1)
+    print(f"ExtAxisMove 134.296: {rtn}")
+    time.sleep(3)
+
+    # 停止雷射記錄
+    rtn = robot.LaserSensorRecord1(0, 10)
+    print(f"LaserSensorRecord stop: {rtn}")
+
+    # 擴展軸回到 74.335，MoveL 回起始點
+    rtn = robot.ExtAxisMove([0, 74.335, 0, 0], 50, -1)
+    print(f"ExtAxisMove back: {rtn}")
+
+    # MoveL 到起始點
+    rtn = robot.MoveL(joint_pos=endjointPos, desc_pos=enddescPose, tool=5, user=0,
+                        vel=100, acc=100, ovl=50, blendR=-1, offset_flag=0,
+                        exaxis_pos=[0, 74.335, 0, 0], search=0,
+                        offset_pos=offdese)
+    print(f"MoveL back: {rtn}")
+
+    # PTP 運動到焊縫記錄起點
+    rtn = robot.MoveToLaserRecordStart(0, 30)
+    print(f"MoveToLaserRecordStart: {rtn}")
+
+    # 開始復現
+    rtn = robot.LaserSensorRecord1(3, 10)
+    print(f"LaserSensorRecord replay: {rtn}")
+
+    # 定點擺動開始
+    refPoint = [49.381,533.608,362.556,-34.961,-0.564,169.062]
+    rtn = robot.OriginPointWeaveStart(0, 1, refPoint, 5)
+    print(f"OriginPointWeaveStart: {rtn}")
+
+    # 擺動過程中擴展軸運動到 134.296
+    rtn = robot.ExtAxisMove([0, 134.296, 0, 0], 50, -1)
+    print(f"ExtAxisMove replay: {rtn}")
+
+    # 擺動結束
+    rtn = robot.OriginPointWeaveEnd()
+    print(f"OriginPointWeaveEnd: {rtn}")
+
+    # 停止復現
+    rtn = robot.LaserSensorRecord1(0, 10)
+    print(f"LaserSensorRecord stop: {rtn}") 
+
+雷射記錄復現 + 普通擺動代碼示例   
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: python
+    :linenos:   
+
+    def test_laser_reproduce_normal_weave():
+    print("\n========== 雷射記錄復現 + 普通擺動 ==========")
+
+    startjointPos = [68.930,-70.217,-121.821,-75.522,91.216,137.289]
+    startdescPose = [216.097,304.517,34.164,-3.871,0.792,132.864]
+    endjointPos = [58.092,-78.843,-115.569,-73.420,91.662,126.457]
+    enddescPose = [296.276,307.453,34.803,-3.868,0.783,132.864]
+    offdese = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    time.sleep(1)
+
+    # MoveL 到起始位（擴展軸 0,174.957,0,0）
+    rtn = robot.MoveL(joint_pos=startjointPos, desc_pos=startdescPose, tool=5, user=0,
+                        vel=100, acc=100, ovl=100, blendR=-1, offset_flag=0,
+                        exaxis_pos=[0, 174.957, 0, 0], search=0,
+                        offset_pos=offdese)
+    print(f"MoveL start: {rtn}")
+
+    # 開始雷射記錄
+    rtn = robot.LaserSensorRecord1(2, 10)
+    print(f"LaserSensorRecord start: {rtn}")
+
+    # MoveL 到結束位
+    rtn = robot.MoveL(joint_pos=endjointPos, desc_pos=enddescPose, tool=5, user=0,
+                        vel=100, acc=100, ovl=100, blendR=-1, offset_flag=0,
+                        exaxis_pos=[0, 174.957, 0, 0], search=0,
+                        offset_pos=offdese)
+    print(f"MoveL end: {rtn}")
+
+    # 停止雷射記錄
+    rtn = robot.LaserSensorRecord1(0, 10)
+    print(f"LaserSensorRecord stop: {rtn}")
+
+    # MoveL 回起始位
+    rtn = robot.MoveL(joint_pos=startjointPos, desc_pos=startdescPose, tool=5, user=0,
+                        vel=100, acc=100, ovl=100, blendR=-1, offset_flag=0,
+                        exaxis_pos=[0, 174.957, 0, 0], search=0,
+                        offset_pos=offdese)
+    print(f"MoveL back: {rtn}")
+
+    # LIN 運動到焊縫記錄起點
+    rtn = robot.MoveToLaserRecordStart(1, 30)
+    print(f"MoveToLaserRecordStart: {rtn}")
+
+    # 普通擺動開始
+    rtn = robot.WeaveStart(0)
+    print(f"WeaveStart: {rtn}")
+
+    # 開始復現記錄
+    rtn = robot.LaserSensorRecord1(3, 10)
+    print(f"LaserSensorRecord replay: {rtn}")
+
+    # 雷射追蹤復現運動
+    rtn = robot.MoveLTR()
+    print(f"MoveLTR: {rtn}")
+    time.sleep(3)
+
+    # 停止復現記錄
+    rtn = robot.LaserSensorRecord1(0, 10)
+    print(f"LaserSensorRecord stop: {rtn}")
+
+    # 普通擺動結束
+    rtn = robot.WeaveEnd(0)
+    print(f"WeaveEnd: {rtn}")

@@ -79,6 +79,52 @@
     */
     List<Integer> GetGripperMotionDone(); 
 
+等待夾爪運動狀態
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    /**
+    * @brief  等待夾爪運動狀態
+    * @param  [in]  status  0-運動未完成，1-運動完成未偵測到物體 2-運動完成偵測到物體
+    * @param  [in] timeout 逾時時間（ms） -1永久等待
+    * @param  [in] strategy  0-停止報錯，1-繼續運行
+    * @param  [in] type  0-平行夾爪，1-旋轉夾爪
+    * @return  錯誤碼
+    */
+    public int GripperWaitMotionDone(int status, int timeout, int strategy, int type)
+
+等待夾爪運動狀態代碼示例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    public static void TestGripperWaitMotionDone(Robot robot)
+    {
+        int rtn;
+
+        // 夾爪張開
+        rtn = robot.MoveGripper(1, 0, 100, 100, 30000, 0, 0, 0, 0, 0);
+        System.out.println("MoveGripper(張開) ret=" + rtn);
+        try {
+            Thread.sleep(4000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        // 夾爪閉合
+        rtn = robot.MoveGripper(1, 90, 100, 100, 30000, 0, 0, 0, 0, 0);
+        System.out.println("MoveGripper(閉合) ret=" + rtn);
+
+        // 等待運動完成未偵測到物體，逾時30s，停止報錯
+        rtn = robot.GripperWaitMotionDone(2, 30000, 0, 0);
+        System.out.println("GripperWaitMotionDone(等待完成未偵測到物體) ret=" + rtn);
+
+        // 夾爪張開
+        rtn = robot.MoveGripper(1, 0, 100, 100, 30000, 0, 0, 0, 0, 0);
+        System.out.println("MoveGripper(張開) ret=" + rtn);
+    }    
+
 獲取夾爪激活狀態
 ++++++++++++++++++++++++++++++++
 .. code-block:: Java
@@ -1664,6 +1710,150 @@ SmartTool按鈕代碼示例
             System.out.println("當前是第"+(i+1)+"次");
         }
         robot.CloseRPC();
+    }
+
+雷射記錄復現+常規擺動代碼示例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    public static void TestLaserReproduceNormalWeave(Robot robot)
+    {
+        JointPos startjointPos = new JointPos(68.930, -70.217, -121.821, -75.522, 91.216, 137.289);
+        DescPose startdescPose = new DescPose(216.097, 304.517, 34.164, -3.871, 0.792, 132.864);
+        JointPos endjointPos = new JointPos(58.092, -78.843, -115.569, -73.420, 91.662, 126.457);
+        DescPose enddescPose = new DescPose(296.276, 307.453, 34.803, -3.868, 0.783, 132.864);
+        DescPose offdese = new DescPose(0, 0, 0, 0, 0, 0);
+        ExaxisPos exaxis0Pos = new ExaxisPos(0, 174.957, 0, 0);
+        ExaxisPos exaxis1Pos = new ExaxisPos(0, 105.003, 0, 0);
+
+        robot.Sleep(1000);
+
+        // MoveL 到起始位置（擴展軸 0,174.957,0,0）
+        int rtn = robot.MoveL(startjointPos, startdescPose, 5, 0, 100, 100, 100, -1, 0, exaxis0Pos, 0, 0, offdese, 100, 0, 0, 10);
+        System.out.printf("MoveL start: %d\n", rtn);
+
+        // 開始雷射記錄
+        rtn = robot.LaserSensorRecord1(2, 10);
+        System.out.printf("LaserSensorRecord start: %d\n", rtn);
+
+        // MoveL 到結束位置
+        rtn = robot.MoveL(endjointPos, enddescPose, 5, 0, 100, 100, 100, -1, 0, exaxis0Pos, 0, 0, offdese, 100, 0, 0, 10);
+        System.out.printf("MoveL end: %d\n", rtn);
+
+        // 停止雷射記錄
+        rtn = robot.LaserSensorRecord1(0, 10);
+        System.out.printf("LaserSensorRecord stop: %d\n", rtn);
+
+        // MoveL 返回起始位置
+        rtn = robot.MoveL(startjointPos, startdescPose, 5, 0, 100, 100, 100, -1, 0, exaxis0Pos, 0, 0, offdese, 100, 0, 0, 10);
+        System.out.printf("MoveL back: %d\n", rtn);
+
+        // LIN 移動到雷射記錄焊縫起始點
+        rtn = robot.MoveToLaserRecordStart(1, 30);
+        System.out.printf("MoveToLaserRecordStart: %d\n", rtn);
+
+        // 開始常規擺動
+        rtn = robot.WeaveStart(0);
+        System.out.printf("WeaveStart: %d\n", rtn);
+
+        // 開始復現記錄
+        rtn = robot.LaserSensorRecord1(3, 10);
+        System.out.printf("LaserSensorRecord replay: %d\n", rtn);
+
+        // 雷射追蹤復現運動
+        rtn = robot.MoveLTR();
+        System.out.printf("MoveLTR: %d\n", rtn);
+
+        robot.Sleep(3000);
+
+        // 停止復現記錄
+        rtn = robot.LaserSensorRecord1(0, 10);
+        System.out.printf("LaserSensorRecord stop: %d\n", rtn);
+
+        // 停止常規擺動
+        rtn = robot.WeaveEnd(0);
+        System.out.printf("WeaveEnd: %d\n", rtn);
+
+        robot.Sleep(1000);
+    }
+    
+雷射記錄復現 + 擴展軸非同步運動 + 定點擺動代碼示例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    public static void TestLaserRecordReplayExaxisWithWave(Robot robot)
+    {
+        JointPos startjointPos = new JointPos(105.600, -65.393, -93.638, -79.687, 79.175, 134.046);
+        DescPose startdescPose = new DescPose(42.376, 533.597, 362.564, -34.957, -0.564, 169.063);
+        JointPos endjointPos = new JointPos(105.600, -65.393, -93.638, -79.687, 79.175, 134.046);
+        DescPose enddescPose = new DescPose(42.376, 533.597, 362.564, -34.957, -0.564, 169.063);
+        DescPose offdese = new DescPose(0, 0, 0, 0, 0, 0);
+        ExaxisPos exaxis0Pos = new ExaxisPos(0, 134.296, 0, 0);
+        ExaxisPos exaxis1Pos = new ExaxisPos(0, 74.335, 0, 0);
+        // MoveJ 到安全點（擴展軸 0,174.957,0,0）
+        int rtn = robot.MoveJ(startjointPos, startdescPose, 5, 0, 100, 100, 50, exaxis0Pos, -1, 0, offdese);
+        System.out.printf("MoveJ start: %d\n", rtn);
+
+        // 擴展軸非同步移動到起始位置 105.003
+        rtn = robot.ExtAxisMove(exaxis1Pos, 50, -1);
+        System.out.printf("ExtAxisMove 105.003: %d\n", rtn);
+
+        robot.Sleep(3000);
+
+        // MoveL 到起始點
+        rtn = robot.MoveL(endjointPos, enddescPose, 5, 0, 100, 100, 50, -1, 0, exaxis1Pos, 0, 0, offdese, 100, 0, 0, 10);
+        System.out.printf("MoveL end: %d\n", rtn);
+
+        // 開始雷射記錄
+        rtn = robot.LaserSensorRecord1(2, 10);
+        System.out.printf("LaserSensorRecord start: %d\n", rtn);
+
+        // 記錄過程中擴展軸移動到 174.957
+        rtn = robot.ExtAxisMove(exaxis0Pos, 50, -1);
+        System.out.printf("ExtAxisMove 174.957: %d\n", rtn);
+
+        robot.Sleep(3000);
+
+        // 停止雷射記錄
+        rtn = robot.LaserSensorRecord1(0, 10);
+        System.out.printf("LaserSensorRecord stop: %d\n", rtn);
+
+        // 擴展軸回到 105.003，MoveL 返回起始點
+        rtn = robot.ExtAxisMove(exaxis1Pos, 50, -1);
+        System.out.printf("ExtAxisMove back: %d\n", rtn);
+
+        // MoveL 到起始點
+        rtn = robot.MoveL(endjointPos, enddescPose, 5, 0, 100, 100, 50, -1, 0, exaxis1Pos, 0, 0, offdese, 100, 0, 0, 10);
+        System.out.printf("MoveL back: %d\n", rtn);
+
+        // PTP 移動到雷射記錄焊縫起始點
+        rtn = robot.MoveToLaserRecordStart(0, 30);
+        System.out.printf("MoveToLaserRecordStart: %d\n", rtn);
+
+        // 開始復現
+        rtn = robot.LaserSensorRecord1(3, 10);
+        System.out.printf("LaserSensorRecord replay: %d\n", rtn);
+
+        // 開始定點擺動
+        DescPose refPoint = new DescPose(49.381, 533.608, 362.556, -34.961, -0.564, 169.062);
+        rtn = robot.OriginPointWeaveStart(0, 1, refPoint, 5);
+        System.out.printf("OriginPointWeaveStart: %d\n", rtn);
+
+        // 擺動過程中擴展軸移動到 174.957
+        rtn = robot.ExtAxisMove(exaxis0Pos, 50, -1);
+        System.out.printf("ExtAxisMove replay: %d\n", rtn);
+
+        // 停止擺動
+        rtn = robot.OriginPointWeaveEnd();
+        System.out.printf("OriginPointWeaveEnd: %d\n", rtn);
+
+        // 停止復現
+        rtn = robot.LaserSensorRecord1(0, 10);
+        System.out.printf("LaserSensorRecord stop: %d\n", rtn);
+
+        robot.Sleep(1000);
     }
 
 擴展軸與機器人同步進行激光跟蹤的代碼示例

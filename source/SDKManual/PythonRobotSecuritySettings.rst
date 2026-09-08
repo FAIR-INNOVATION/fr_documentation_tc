@@ -313,3 +313,72 @@
 
     if __name__ == "__main__":
         main()
+
+獲取安全配置參數校驗和
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``GetSafetyParamsCheckSum(self)``"
+    "描述", "獲取安全配置參數校驗和"
+    "必選參數", "
+    - ``status``：校驗狀態，0-有效，1-校驗中，2-校驗失敗
+    - ``checksum``：校驗和 8位16進制（底層回傳uint32_t，需要手動轉換）
+    "
+    "默認參數", "無"
+    "返回值", "- 錯誤碼 成功-0  失敗- errcode"
+
+安全操作密碼校驗
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SafetyOPPasswordCheck(self,status,password)``"
+    "描述", "安全操作密碼校驗"
+    "必選參數", "
+    - ``status``：校驗，0-開啟，1-關閉
+    - ``password``：密碼
+    "
+    "默認參數", "無"
+    "返回值", "- 錯誤碼 成功-0  失敗- errcode"
+
+安全配置參數密碼校驗代碼示例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: python
+    :linenos: 
+
+    from time import sleep
+    import time
+    from fairino import Robot
+
+    # 與機器人控制器建立連線
+    robot = Robot.RPC('192.168.58.2')
+
+
+    def test(self):
+        error, status, hex_code = robot.GetSafetyParamsCheckSum()
+        print(f"GetSafetyParamsChecksum: error={error}, status={status}, hex_code={hex_code}")
+        time.sleep(3)
+        error = robot.SafetyOPPasswordCheck(0, "12345678")
+        print(f"SafetyOPPasswordCheck: error={error}")
+
+        if error == 0:
+            error = robot.SetAnticollision(mode=0, level=[2.0, 2.0, 2.0, 2.0, 2.0, 2.0], config=1)
+            print(f"SetAnticollision: error={error}")
+
+            error = robot.SetCollisionStrategy(strategy=0, safeTime=1000, safeDistance=150,
+                                            safetyMargin=[10, 10, 10, 10, 10, 10])
+            print(f"SetCollisionStrategy: error={error}")
+
+        time.sleep(1)
+
+        error, status, hex_code = robot.GetSafetyParamsCheckSum()
+        print(f"GetSafetyParamsChecksum(again): error={error}, status={status}, hex_code={hex_code}")
+
+
+    test(robot)        

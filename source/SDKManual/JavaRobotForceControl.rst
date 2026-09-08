@@ -480,6 +480,58 @@
     */
     public int FT_RotInsertion(int rcs, double angVelRot, double ft, double max_angle, int orn, double max_angAcc, int rotorn, int strategy)
 
+螺旋線探索
++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    /**
+    * @brief  螺旋線探索
+    * @param  [in] rcs 參考座標系，0-工具座標系，1-基座標系
+    * @param  [in] dr 每圈半徑進給量
+    * @param  [in] ft 力/扭矩閾值，fx,fy,fz,tx,ty,tz，範圍[0~100]
+    * @param  [in] max_t_ms 最大探索時間，單位ms
+    * @param  [in] max_vel 最大線速度，單位mm/s
+    * @param  [in] strategy 未檢測到力/力矩的處理策略，0-報錯；1-警告，繼續運動
+    * @return  錯誤碼
+    */
+    public int FT_SpiralSearch(int rcs, double dr, double ft, double max_t_ms, double max_vel, int strategy)
+
+直線插入
++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    /**
+    * @brief 直線插入
+    * @param rcs 參考座標系，0-工具座標系，1-基座標系
+    * @param ft 力/扭矩閾值，fx,fy,fz,tx,ty,tz，範圍[0~100]
+    * @param lin_v 直線速度，單位mm/s
+    * @param lin_a 直線加速度，單位mm/s^2，暫不使用
+    * @param max_dis 最大插入距離，單位mm
+    * @param linorn 插入方向，0-負方向，1-正方向
+    * @return 錯誤碼
+    */
+    public int FT_LinInsertion(int rcs, double ft, double lin_v, double lin_a, double max_dis, int linorn, int strategy)
+
+表面定位
++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    /**
+    * @brief 表面定位
+    * @param rcs 參考座標系，0-工具座標系，1-基座標系
+    * @param dir 移動方向，1-正方向，2-負方向
+    * @param axis 移動軸，1-x軸，2-y軸，3-z軸
+    * @param lin_v 探索直線速度，單位mm/s
+    * @param lin_a 探索直線加速度，單位mm/s^2，暫不使用，預設為0
+    * @param max_dis 最大探索距離，單位mm
+    * @param ft 動作終止力/扭矩閾值，fx,fy,fz,tx,ty,tz
+    * @return 錯誤碼
+    */
+    public int FT_FindSurface(int rcs, int dir, int axis, double lin_v, double lin_a, double max_dis, double ft, int strategy)
+
 機器人力感測器旋轉插入程式碼範例
 +++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: Java
