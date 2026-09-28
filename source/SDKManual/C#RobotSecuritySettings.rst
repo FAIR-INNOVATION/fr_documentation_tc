@@ -291,7 +291,7 @@
 獲取安全配置參數校驗和
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
     
-.. code-block:: c++
+.. code-block:: c#
     :linenos:  
 
     /**
@@ -301,7 +301,49 @@
     * @return  錯誤碼
     */
     public int GetSafetyParamsCheckSum(ref int status, ref uint checksum)
+
+設定mTLS加密啟用及憑證路徑
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c#
+    :linenos:  
+
+    //mTLS 總開關：預設 false；在 RPC 初始化前置 false 強制明文模式
+    public bool EnableMtls { get; set; } = false;
+
+    //mTLS 憑證目錄：預設 null = SDK dll 同目錄下的 certs/；須在 RPC() 之前設定
+    public string MtlsCertDir { get; set; }
         
+設定mTLS加密啟用及憑證路徑程式碼範例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c#
+    :linenos:  
+
+    public Form1()
+    {
+        InitializeComponent();
+        robot = new Robot();//實例化機器人物件
+        string path = "D://log/";
+        robot.LoggerInit(FrLogType.BUFFER, FrLogLevel.INFO, path, 5, 5);
+        robot.SetLoggerLevel(FrLogLevel.INFO);
+
+        // 查看最終CNDE配置
+        List<RobotState> finalStates;
+        int finalPeriod;
+        robot.GetRobotRealtimeStateConfig(out finalStates, out finalPeriod);
+        Console.WriteLine($"最終配置狀態數量: {finalStates.Count}");
+        foreach (var s in finalStates) Console.WriteLine($"  {s}");
+        Console.WriteLine($"最終週期: {finalPeriod} ms");
+        robot.SetReconnectParam(true, 1000, 500);//斷線重連參數
+            
+        robot.EnableMtls = true;
+        robot.MtlsCertDir = @"D:\C#SDK\MTLS-certs";   // 憑證不設路徑則預設在  <libfairino.dll 所在目錄>\certs
+        rrpc = robot.RPC("192.168.58.2"); //與控制箱建立連接
+                                            //20004埠接收逾時時間
+                                            //robot.SetReceivePortTimeout(40);
+    }
+
 安全操作密碼校驗
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
     

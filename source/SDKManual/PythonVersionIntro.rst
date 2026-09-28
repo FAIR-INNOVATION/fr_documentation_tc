@@ -13,6 +13,14 @@
      - **日期**
      - **更新描述**
 
+   * - V4.0.0
+     - 2026-09-23
+     - | 1.修改Robot()建立RPC連接機器人實例化介面，增加SDK中整合指令協定通訊TLS加密啟用參數配置，使用需要先安裝python依賴庫，安裝命令為：pip install python3-dtls，pip install python-mbedtls；
+       | 2.修改SetWeldMachineCtrlMode()設定焊機控制模式介面參數描述，增加松下焊機的有脈衝、無脈衝模式；
+       | 3.新增SendTCPFrame()透過TCP 8080發送自訂指令幀指令及程式碼範例；
+       | 4.新增TCFToAllJoint()取得機器人8組逆解指令及程式碼範例；
+       | 5.新增SetPhySpeedInstant()即時設定物理速度指令及程式碼範例。
+
    * - V3.9.9
      - 2026-09-01
      - | 1.更新獲取夾爪運動狀態介面GetGripperMotionDone()，更新夾爪狀態輸出參數定義及使用範圍；

@@ -248,6 +248,19 @@
     */
     errno_t PointTableUpdateLua(const std::string &pointTableName, const std::string &luaFileName);
 
+點位表切換並應用
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 點位表切換並應用
+    * @param [in] pointTableName 要切換的點位表名稱 pointTable1.db
+    * @return 錯誤碼
+    */
+    errno_t PointTableSwitch(const std::string pointTableName);
+
 機器人點位表操作代碼示例
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
@@ -676,3 +689,74 @@ UDP指令下發代碼示例
         robot.Sleep(1000);
         return 0;
     }
+
+透過TCP8080發送自訂指令幀
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 透過TCP8080發送自訂指令幀（mTLS 模式下自動經加密通道）
+    * @param [in] frame 完整指令幀，如 "/f/bIII52III236III7IIIMode(0)III/b/f"
+    * @return 錯誤碼
+    */
+    errno_t SendTCPFrame(std::string frame);
+                
+透過TCP8080發送自訂指令幀程式碼範例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    int TestSendModeTcp()
+    {
+        ROBOT_STATE_PKG pkg = {};
+        FRRobot robot(true);
+        int rtn = 0;
+        robot.LoggerInit();
+        robot.SetLoggerLevel(1);
+        rtn = robot.SetCmdRpyCallback(UDPFrameCallBack);
+        printf("SetCmdRpyCallback rtn is %d\n", rtn);
+        robot.MtlsLink("");
+        robot.SetReConnectParam(true, 300000, 50);
+        rtn = robot.RPC("192.168.58.2");
+        if (rtn != 0)
+        {
+            return -1;
+        }
+        std::string program_name = "tls.lua";
+        unsigned char state = 0;
+        int line = 0;
+        std::string mode0 = "/f/bIII52III236III7IIIMode(0)III/b/f";
+        std::string mode1 = "/f/bIII52III236III7IIIMode(1)III/b/f";
+        printf("[SEND] %s\n", mode0.c_str());
+        robot.SendTCPFrame(mode0);
+        robot.Sleep(1000);
+        printf("[SEND] %s\n", mode1.c_str());
+        robot.SendTCPFrame(mode1);
+        robot.Sleep(1000);
+        printf("[SEND] %s\n", mode0.c_str());
+        robot.SendTCPFrame(mode0);
+        robot.Mode(0);
+        robot.LoadDefaultProgConfig(0, (char*)program_name.c_str());
+        robot.ProgramLoad((char*)program_name.c_str());
+        robot.SetSpeedInstant(50);
+        robot.ProgramRun();
+        robot.Sleep(5000);
+        robot.PauseMotion();
+        robot.GetProgramState(&state);
+        printf("program state:%u\n\n", state);
+        robot.GetCurrentLine(&line);
+        printf("current line:%d\n\n", line);
+        char loaded_name[256] = "";
+        robot.GetLoadedProgram(loaded_name);
+        printf("program name:%s\n\n", loaded_name);
+        robot.ResumeMotion();
+        robot.Sleep(2000);
+        robot.PauseMotion();
+        robot.Sleep(2000);
+        robot.CloseRPC();
+        robot.Sleep(1000);
+        return 0;
+    }    

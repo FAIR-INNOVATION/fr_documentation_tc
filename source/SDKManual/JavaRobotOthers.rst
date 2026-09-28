@@ -547,3 +547,72 @@ UDP發送指令幀
         robot.Sleep(1000);
         robot.SetUserLEDColor(false, false, true);
     }
+
+透過TCP8080發送自訂指令幀
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    /**
+    * @brief 透過 TCP 8080 發送自訂指令幀（mTLS 模式下自動經加密通道）
+    * @param frame 完整指令幀，如 "/f/bIII52III236III7IIIMode(0)III/b/f"
+    * @return 錯誤碼
+    */
+    public int SendTCPFrame(String frame)
+                    
+透過TCP8080發送自訂指令幀程式碼範例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    /**
+    * @brief 僅 TCP 8080 通道驗證
+    */
+    public static void TestSendModeTcp(Robot robot)
+    {
+        String program_name = "mtls.lua";
+        String[] loaded_name = {""};
+        int[] state = {0};
+        int[] line = {0};
+
+        System.out.println("========== Mode 指令 TCP 8080 通道驗證 ==========");
+        System.out.println(robot.IsEncryptEnabled() ? "[狀態] mTLS 已啟用" : "[狀態] 明文模式（對照）");
+
+        robot.SetTcpFrameListener(frame ->
+                System.out.println("[TCP 應答] " + frame));
+
+        String mode0 = "/f/bIII52III236III7IIIMode(0)III/b/f";
+        String mode1 = "/f/bIII52III236III7IIIMode(1)III/b/f";
+
+        System.out.println("[發送] " + mode0);
+        robot.SendTCPFrame(mode0);
+        robot.Sleep(1000);
+        System.out.println("[發送] " + mode1);
+        robot.SendTCPFrame(mode1);
+        robot.Sleep(1000);
+        System.out.println("[發送] " + mode0);
+        robot.SendTCPFrame(mode0);
+
+        robot.Mode(0);
+        robot.LoadDefaultProgConfig(0, program_name);
+        robot.ProgramLoad(program_name);
+
+        robot.SetSpeedInstant(50);
+
+        robot.ProgramRun();
+        robot.Sleep(5000);
+        robot.PauseMotion();
+        robot.GetProgramState(state);
+        System.out.println("program state:" + state[0]);
+        java.util.List<Integer> lineRtn = robot.GetCurrentLine();
+        System.out.println("current line:" + lineRtn.get(1));
+        robot.GetLoadedProgram(loaded_name);
+        System.out.println("program name:" + loaded_name[0]);
+
+        robot.ResumeMotion();
+        robot.Sleep(2000);
+        robot.PauseMotion();
+        robot.Sleep(2000);
+
+        System.out.println("========== TCP 驗證結束（應答見上方列印） ==========");
+    }    

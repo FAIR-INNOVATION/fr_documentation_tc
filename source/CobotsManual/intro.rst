@@ -10,7 +10,7 @@
 
 PDF下載
 ------------------
-    :download:`法奧協作機器人使用手冊 <https://drive.google.com/file/d/1qdmMtLUO_jsrDNvyMYkN736jLoZq3IZD/view?usp=drive_link>`
+    :download:`法奧協作機器人使用手冊 <https://drive.google.com/file/d/1KrhLI2SFolGKKshpnakmYYDrVn4C8DkM/view?usp=drive_link>`
 
 快速開始
 ------------

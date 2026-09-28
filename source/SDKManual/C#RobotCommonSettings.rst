@@ -1338,15 +1338,40 @@
         Console.WriteLine($"工具RPY姿態: RX={TCP.rpy.rx:F3}, RY={TCP.rpy.ry:F3}, RZ={TCP.rpy.rz:F3}");
     }
 
-即時設置全域速度
+即時設定速度
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. code-block:: c#
     :linenos:
 
     /**
-    * @brief 即時設置全域速度
+    * @brief 設定速度(指令幀，低延遲)
     * @param [in] vel 速度百分比，範圍[0~100]
     * @return 錯誤碼
     */
-    public int SetWeaveOffsetRT(DescPose offset)    
+    public int SetWeaveOffsetRT(DescPose offset)  
+
+即時設定物理速度
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:
+
+    /**
+    * @brief 即時設定物理速度
+    * @param [in] speed 物理速度值, mm/s
+    * @return  錯誤碼
+    */
+    public int SetPhySpeedInstant(double speed)
+
+即時設定物理速度程式碼範例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:
+
+    void SetPhySpeedInstantInput(double speed)
+    {
+        int rtn = robot.SetPhySpeedInstant(speed);
+        Console.WriteLine($"SetPhySpeedInstant({speed}) : {rtn}");
+    }

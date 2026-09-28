@@ -5,18 +5,36 @@
     :maxdepth: 5
 
 實例化機器人
-++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. csv-table:: 
     :stub-columns: 1
     :widths: 10 30
 
-    "原型", "``RPC(ip)``"
-    "描述", "實例化一個機器人對象"
-    "必選參數", "- ``ip``：機器人的IP地址，默認出廠IP爲“192.168.58.2”"
-    "默認參數", "無"
-    "返回值", "- 成功：返回一個機器人對象
-    - 失敗：創建的對象會被銷燬"
+    "原型", "``RPC(self, ip, tls_enable, tls_cert_path)``"
+    "描述", "實例化一個機器人物件"
+    "必選參數", "
+    - ``ip``：機器人的IP位址，預設出廠IP為「192.168.58.2」
+    - ``tls_enable``：是否啟用加密通訊（mTLS + DTLS），預設False
+    - ``tls_cert_path``：憑證資料夾路徑，目錄下需包含：ca.crt / client.crt / client.key;當 tls_enable=True 時必填
+    "
+    "預設參數", "無"
+    "返回值", "- 成功：返回一個機器人物件
+    - 失敗：建立的物件會被銷毀"
+
+實例化程式碼範例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: python
+    :linenos:
+
+    from fairino import Robot
+    import time
+
+    robot = Robot.RPC(
+        '192.168.58.2',
+        tls_enable=True,
+        tls_cert_path=r"E:\certs"
+    )
 
 關閉RPC連接
 ++++++++++++

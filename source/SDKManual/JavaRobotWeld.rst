@@ -329,17 +329,17 @@
     */
     List<Number> WeldingGetReWeldAfterBreakOffParam();
 
-設置焊機控制模式擴展DO端口
-++++++++++++++++++++++++++++++++++
+設定焊機控制模式
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: Java
     :linenos:
 
-    /** 
-    * @brief 設置焊機控制模式擴展DO端口
-    * @param [in] DONum 焊機控制模式DO端口(0-127)
-    * @return 錯誤碼 
+    /**
+    * @brief 設定焊機控制模式擴展DO埠
+    * @param DONum 焊機控制模式DO埠(0-127)
+    * @return 錯誤碼
     */
-    int SetWeldMachineCtrlModeExtDoNum(int DONum);
+    public int SetWeldMachineCtrlModeExtDoNum(int DONum)
 
 設置焊機控制模式
 ++++++++++++++++++++++++++++++++++

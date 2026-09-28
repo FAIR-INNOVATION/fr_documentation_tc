@@ -10,9 +10,10 @@
     :linenos:
 
     /**
-    * @brief  機器人接口類構造函數
+    * @brief 機器人介面類別建構函式
+    * @param [in] _TLSEnable 機器人SDK整合指令協定通訊加密啟用,預設不啟用
     */
-    FRRobot();
+    FRRobot(bool _TLSEnable = false);
 
 與控制器建立通信
 ++++++++++++++++++++++++++++++++++

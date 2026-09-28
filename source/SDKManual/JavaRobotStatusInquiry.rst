@@ -508,6 +508,67 @@
     */   
     List<Integer> GetInverseKinHasSolution(int posMode, DescPose desc_pos, JointPos joint_pos_ref);  
 
+取得機器人8組逆解
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    /**
+     * @brief  取得8組逆解
+     * @param [in] tcp_pose 笛卡爾位姿
+     * @param [in] tool 工具座標系
+     * @param [in] workpiece 工件座標系
+     * @param [in] exPos 擴展軸位置
+     * @param [out] jPos 輸出8組關節角度
+     * @return 錯誤碼
+     */
+    public int TCFToAllJoint(DescPose tcp_pose, int tool, int workpiece, ExaxisPos exPos, JointPos[] jPos)
+
+取得機器人8組逆解程式碼範例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    public static int TestTCFToAllJoint(Robot robot)
+    {
+        DescPose curTcp = new DescPose(0, 0, 0, 0, 0, 0);
+        int rtn = robot.GetActualTCPPose(curTcp);
+        if (rtn != 0)
+        {
+            return rtn;
+        }
+        ExaxisPos exPos = new ExaxisPos(0, 0, 0, 0);
+
+        JointPos[] allJoints = new JointPos[8];
+
+        rtn = robot.TCFToAllJoint(curTcp, 0, 0, exPos, allJoints);
+        if (rtn != 0)
+        {
+            return rtn;
+        }
+
+        for (int i = 0; i < 8; i++)
+        {
+            JointPos joint = allJoints[i];
+
+            System.out.printf("JOINT%d: j1=%.3f, j2=%.3f, j3=%.3f, j4=%.3f, j5=%.3f, j6=%.3f\n",
+                    i + 1, joint.J1, joint.J2, joint.J3, joint.J4, joint.J5, joint.J6);
+
+            DescPose pos = new DescPose(0, 0, 0, 0, 0, 0);
+            rtn = robot.GetForwardKin(joint, pos);
+            if (rtn != 0)
+            {
+                continue;
+            }
+
+            System.out.printf("POS%d: x=%.3f, y=%.3f, z=%.3f, a=%.3f, b=%.3f, c=%.3f\n",
+                    i + 1, pos.tran.x, pos.tran.y, pos.tran.z,
+                    pos.rpy.rx, pos.rpy.ry, pos.rpy.rz);
+        }
+
+        return 0;
+    }
+
 正運動學求解
 +++++++++++++++++++++++++++++++++++++++++
 .. code-block:: Java
