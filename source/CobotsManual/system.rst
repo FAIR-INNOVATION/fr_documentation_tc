@@ -243,7 +243,7 @@
 
 .. centered:: 表格 15.2‑1 權限詳情
 
-.. image:: system/007.png
+.. image:: safety/069.png
    :width: 6in
    :align: center
 
@@ -265,11 +265,7 @@
 
 -  **設定職能權限**：點擊表格操作欄中的「設定」圖示，可以設定目前職能的權限，設定完成後點擊下方"儲存"按鈕確實設定。
 
-.. image:: system/010.png
-   :width: 6in
-   :align: center
-
-.. image:: system/011.png
+.. image:: safety/070.png
    :width: 6in
    :align: center
 

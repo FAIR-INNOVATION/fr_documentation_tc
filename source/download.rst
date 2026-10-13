@@ -5,27 +5,29 @@
 宣傳冊
 --------------
 
-    :download:`法奧意威公司簡介 <_static/_doc/FAIRINO公司简介.pdf>`
+    :download:`法奧公司簡介 <_static/_doc/FAIRINO公司简介.pdf>`
 
-    :download:`法奧意威產品手冊 <_static/_doc/FAIRINO产品手册.pdf>`
+    :download:`法奧產品手冊 <_static/_doc/FAIRINO产品手册.pdf>`
 
-    :download:`法奧意威生態產品手冊 <_static/_doc/FAIRINO生态产品手册.pdf>`
+    :download:`法奧生態產品手冊 <_static/_doc/FAIRINO生态产品手册.pdf>`
 
-    :download:`法奧意威醫療產業案例 <_static/_doc/法奥意威医疗行业案例.pdf>`
+    :download:`法奧醫療產業案例 <_static/_doc/FAIRINO医疗行业案例.pdf>`
 
-    :download:`法奧意威焊接宣傳冊 <_static/_doc/FAIRINO焊接宣传册.pdf>`
+    :download:`法奧焊接宣傳冊 <_static/_doc/FAIRINO焊接宣传册.pdf>`
 
-    :download:`法奧意威碼垛宣傳冊 <_static/_doc/法奥意威码垛宣传册.pdf>`
+    :download:`法奧碼垛宣傳冊 <_static/_doc/FAIRINO码垛宣传册.pdf>`
     
     :download:`法奧人形機器人 <_static/_doc/FAIRINO人形机器人.pdf>`
 
 資質認證
 ---------------------------------
-    :download:`法奧意威ISO9001品質認證證書 <_static/_doc/法奥意威ISO9001质量认证证书.pdf>`
+    :download:`法奧ISO9001品質認證證書 <_static/_doc/法奥ISO9001质量认证证书.pdf>`
 
-    :download:`法奧意威ISO14001環境管理體系認證證書 <_static/_doc/法奥意威ISO14001环境管理体系认证证书.pdf>`
+    :download:`法奧ISO14001環境管理體系認證證書 <_static/_doc/法奥ISO14001环境管理体系认证证书.pdf>`
 
-    :download:`法奧意威ISO45001職業健康安全管理體系認證證書 <_static/_doc/法奥意威ISO45001职业健康安全管理认证证书.pdf>`
+    :download:`法奧ISO45001職業健康安全管理體系認證證書 <_static/_doc/法奥ISO45001职业健康安全管理认证证书.pdf>`
+
+機器人認證證書：
 
 .. list-table::
    :widths: 24 4 4 4 4 4 4 4 4 4 24
@@ -210,7 +212,7 @@
      - ✅
      - --
      - --
-     - :download:`下载 <_static/_doc/洁净机器人CLASS3证书（FR3-FR16）.pdf>`    
+     - :download:`下载 <_static/_doc/洁净机器人CLASS3证书（FR3-FR16）.zip>`    
    
    * - **CR證書**
      - --
@@ -222,7 +224,7 @@
      - --
      - --
      - --
-     - :download:`下載<_static/_doc/法奥意威CR证书.pdf>`
+     - :download:`下載<_static/_doc/法奥CR证书.pdf>`
 
 控制箱認證證書：
 
@@ -365,11 +367,11 @@
 FAIRINO SimMachine
 -----------------------
 
-    :download:`FAIRINO SimMachine VMware <https://drive.google.com/file/d/1njw9QJBSCGeC9qi-gbv7Q3Dk7zQq6Ksk/view?usp=drive_link>`
+    :download:`FAIRINO SimMachine VMware <https://drive.google.com/file/d/1W4PghC1JL9iliANkH1kvKSqR8Vz13AUZ/view?usp=sharing>`
     
-    :download:`FAIRINO SimMachine Docker <https://drive.google.com/file/d/1H7g1Mtg6tCKrFM3pwe6lSCwEsg-7jK6Q/view?usp=sharing>`
+    :download:`FAIRINO SimMachine Docker <https://drive.google.com/file/d/1gABuEa3zuVqBsw6FyfYmnaIXTvRLHeqZ/view?usp=sharing>`
 
-    :download:`FAIRINO_SimMachine_Software <https://drive.google.com/file/d/1pvgV-07niKYQGbzE6w1U0ACzlsUDXI3G/view?usp=sharing>`
+    :download:`FAIRINO_SimMachine_Software <https://drive.google.com/file/d/1fpwdAMfZ_fstpUPNcpq-RZgy_eyAKcJ0/view?usp=sharing>`
 
 CPP SDK
 ---------------------------------
@@ -411,9 +413,9 @@ Java SDK
 
 機器人軟體下載
 ---------------------------------
-    :download:`FAIRINO-CobotSoftware-QX-V4.0.0-20260923.zip <https://drive.google.com/file/d/1DFAaqT99kViYace3ZlEqHGtWwUlyMODw/view?usp=drive_link>`
+    :download:`FAIRINO-CobotSoftware-QX-V4.0.0.1-20261009.zip <https://drive.google.com/file/d/1MmXItnTRCqeVdtjN_i02fUMhWy3cjKig/view?usp=drive_link>`
     
-    :download:`FAIRINO-CobotSoftware-LA-V4.0.0-20260923.zip <https://drive.google.com/file/d/1yXxgPI0wDhbfu4pOaJlIcqUY8Nl6quxE/view?usp=drive_link>`
+    :download:`FAIRINO-CobotSoftware-LA-V4.0.0.1-20261009.zip <https://drive.google.com/file/d/11F0foktMsKqUqF98DtJv61u0eF-b42_C/view?usp=drive_link>`
    
     
 
