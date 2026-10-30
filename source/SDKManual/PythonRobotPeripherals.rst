@@ -72,11 +72,11 @@
     :widths: 10 30
 
     "原型", "``GetGripperMotionDone()``"
-    "描述", "獲取夾爪運動狀態(僅末端開放協定定義，已適配設備獲取的運動狀態為透傳值)"
+    "描述", "獲取夾爪運動狀態(401版本起，末端協議與已適配設備夾爪運動狀態反饋定義統一)"
     "必選參數", "無"
-    "默認參數", "無"
+    "預設參數", "無"
     "返回值", "- 錯誤碼 成功-0  失敗- errcode 
-    - ``[fault,status]``：夾爪運動狀態，fault:0-無錯誤，其他-有錯誤；status:0-運動未完成，1-運動完成未偵測到物體 2-運動完成偵測到物體"
+    - ``[fault,status]``：夾爪運動狀態，fault:0-無錯誤，其他-有錯誤；status:0-運動未完成，1-運動完成未檢測到物體 2-運動完成檢測到物體 3-運動完成檢測到物體掉落"
 
 獲取夾爪激活狀態
 +++++++++++++++++++++++++++++++++++++++++++++
@@ -2140,7 +2140,7 @@ SmartTool按鈕代碼示例
     "原型", "``GripperWaitMotionDone(self, status, timeout, strategy, type)``"
     "描述", "等待夾爪運動狀態"
     "必選參數", "
-    - ``status``：0-運動未完成，1-運動完成未偵測到物體，2-運動完成偵測到物體
+    - ``status``：0-運動未完成，1-運動完成未偵測到物體，2-運動完成偵測到物體，3-運動完成檢測到物體掉落
     - ``timeout``：逾時時間（ms），-1永久等待
     - ``strategy``：0-停止報錯，1-繼續運行
     - ``type``：0-平行夾爪，1-旋轉夾爪
@@ -2156,39 +2156,46 @@ SmartTool按鈕代碼示例
     from fairino import Robot
     import time
 
-
     def main():
-        # 與機器人控制器建立連線
+        # Establish connection with the robot controller
         robot = Robot.RPC('192.168.58.2')
-        time.sleep(0.5)  # 等待連線和資料接收
+        time.sleep(0.5)  # Wait for connection and data reception
 
-        print("========== 夾爪等待運動完成測試 ==========")
+        print("========== Gripper Motion Done Test ==========")
 
-        # ========== 夾爪張開 ==========
-        rtn = robot.MoveGripper(1, 0, 100, 100, 30000, 0, 0, 0, 0, 0)
-        print(f"MoveGripper(張開) ret={rtn}")
-        time.sleep(4)
+        # Open the gripper
+        rtn = robot.MoveGripper(2, 50, 50, 100, 30000, 0, 0, 0, 0, 0)
+        print(f"MoveGripper(open) ret={rtn}")
+        time.sleep(2)
+        rtn, pkg = robot.GetRobotRealTimeState()
+        print(f"gripper_motiondone {pkg.gripper_motiondone}")
 
-        # ========== 夾爪閉合 ==========
-        rtn = robot.MoveGripper(1, 90, 100, 100, 30000, 0, 0, 0, 0, 0)
-        print(f"MoveGripper(閉合) ret={rtn}")
+        # Close the gripper
+        rtn = robot.MoveGripper(2, 90, 100, 100, 30000, 0, 0, 0, 0, 0)
+        print(f"MoveGripper(close) ret={rtn}")
+        time.sleep(2)
+        rtn, pkg = robot.GetRobotRealTimeState()
+        print(f"gripper_motiondone {pkg.gripper_motiondone}")
 
-        # ========== 等待運動完成（未偵測到物體，逾時30s，停止報錯） ==========
-        rtn = robot.GripperWaitMotionDone(1, 30000, 0, 0)
-        print(f"GripperWaitMotionDone(等待完成未偵測到物體) ret={rtn}")
+        # Wait for motion done, no object detected, timeout 5s, stop with error
+        rtn = robot.GripperWaitMotionDone(2, 5000, 0, 0)
+        print(f"GripperWaitMotionDone(no object detected) ret={rtn}")
 
-        # ========== 夾爪張開 ==========
-        rtn = robot.MoveGripper(1, 0, 100, 100, 30000, 0, 0, 0, 0, 0)
-        print(f"MoveGripper(張開) ret={rtn}")
+        # Loop and query gripper motion status
+        while True:
+            rtn, status = robot.GetGripperMotionDone()
+            print(f"motion status:{status[0]},{status[1]}\n")
 
-        print("========== 測試完成 ==========")
+            rtn, pkg = robot.GetRobotRealTimeState()
+            print(f"error code {pkg.main_code},{pkg.sub_code}")
 
-        # 關閉連線
+            time.sleep(0.5)
+
+        # Close connection (never reached due to infinite loop)
         robot.CloseRPC()
 
-
     if __name__ == "__main__":
-        main()    
+        main()   
 
 雷射記錄復現 + 擴展軸非同步運動 + 定點擺動代碼示例    
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

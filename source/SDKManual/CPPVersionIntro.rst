@@ -13,6 +13,13 @@
      - **日期**
      - **更新描述**
 
+   * - V4.0.1
+     - 2026-10-27
+     - | 1.修改GetGripperMotionDone()獲取夾爪運動狀態、GripperWaitMotionDone()等待夾爪運動完成指令參數描述，夾爪運動狀態參數增加運動完成檢測到物體掉落狀態；
+       | 2.修改ServoMoveStart()伺服運動開始指令，增加濾波時間和增益參數設置；
+       | 3.新增DataPackageUpgrade()、GetDataPackageUpgradeProgress()機器人資料備份包上傳升級、取得升級進度百分比指令及程式碼範例；
+       | 4.新增GetJointAllParamUpgradeProgress()取得機器人關節全參數升級進度百分比及程式碼範例；
+
    * - V4.0.0
      - 2026-09-23
      - | 1.修改FRRobot()實例化機器人介面，增加SDK中整合指令協定通訊TLS加密啟用參數配置；

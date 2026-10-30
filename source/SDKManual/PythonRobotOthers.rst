@@ -762,3 +762,91 @@ UDP發送指令幀
 
     if __name__ == "__main__":
         main()
+
+資料備份包上傳升級
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``DataPackageUpgrade(self, filePath)``"
+    "描述", "資料備份包上傳升級"
+    "必選參數", "
+    - ``filePath``：上傳資料備份包檔案路徑；D://zUP/fr_user_data.tar.gz"
+    "預設參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"
+
+取得資料備份包升級進度百分比    
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``GetDataPackageUpgradeProgress(self)``"
+    "描述", "取得資料備份包升級進度百分比"
+    "必選參數", "
+    - ``progress``：升級進度百分比[0-100], -1:升級失敗"
+    "預設參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"
+
+取得關節全參數升級進度百分比    
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``GetJointAllParamUpgradeProgress(self)``"
+    "描述", "取得關節全參數升級進度百分比"
+    "必選參數", "
+    - ``progress``：升級進度百分比[0-100], -1:升級失敗"
+    "預設參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"
+
+資料備份包上傳升級並查詢升級進度程式碼範例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: python
+    :linenos:
+
+    def test_data_package_upgrade(robot):
+    """Data package upgrade test"""
+    print("\n========== Data Package Upgrade Test ==========")
+
+    time.sleep(0.2)  # 200ms
+
+    # Data package upgrade
+    rtn = robot.DataPackageUpgrade("D://zUP/upgrade/FR5/fr_user_data.tar.gz")
+    print(f"robot DataPackageUpgrade rtn is {rtn}")
+
+    # Poll upgrade progress until 100%
+    upgradeProgress = 0
+    while upgradeProgress < 100:
+        rtn, upgradeProgress = robot.GetDataPackageUpgradeProgress()
+        print(f"robot data package upgrade progress : {upgradeProgress}")
+        time.sleep(0.2)  # 200ms
+        
+關節全參數升級並查詢關節全參數升級進度程式碼範例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: python
+    :linenos:
+
+    def test_joint_all_param_upgrade(robot):
+    """Joint all parameters upgrade test"""
+    print("\n========== Joint All Param Upgrade Test ==========")
+
+    # Disable robot before upgrading parameters
+    robot.RobotEnable(0)
+    time.sleep(0.2)  # 200ms
+
+    # Joint all parameters upgrade
+    rtn = robot.JointAllParamUpgrade("D://zUP/upgrade/FR3WMS/jointallparameters.db")
+    print(f"robot JointAllParamUpgrade rtn is {rtn}")
+
+    # Poll upgrade progress until 100%
+    upgradeProgress = 0
+    while upgradeProgress < 100:
+        rtn, upgradeProgress = robot.GetJointAllParamUpgradeProgress()
+        print(f"robot joint all param upgrade progress : {upgradeProgress}")
+        time.sleep(0.2)  # 200ms

@@ -13,6 +13,17 @@
      - **日期**
      - **更新描述**
 
+   * - V4.0.1
+     - 2026-10-27
+     - | 1.修改GetGripperMotionDone()獲取夾爪運動狀態介面註釋，401版本起末端協議與已適配設備夾爪運動狀態反饋定義統一，status 新增 3=運動完成檢測到物體掉落；
+       | 2.修改GripperWaitMotionDone()等待夾爪運動狀態介面註釋，401版本起末端協議與已適配設備夾爪運動狀態反饋定義統一，status 新增 3=運動完成檢測到物體掉落；
+       | 3.修改ServoMoveStart()伺服運動開始介面參數描述，增加filtertime濾波時間、gain位置環增益陣列參數，配合ServoJ、ServoCart指令使用，並補充相應程式碼範例；
+       | 4.新增DataPackageUpgrade()資料備份包上傳升級介面及程式碼範例；
+       | 5.新增GetDataPackageUpgradeProgress()取得資料備份包升級進度百分比介面；
+       | 6.新增GetJointAllParamUpgradeProgress()取得關節全參數升級進度百分比介面；
+       | 7.新增資料備份包上傳升級並查詢升級進度程式碼範例；
+       | 8.新增關節全參數升級並查詢關節全參數升級進度程式碼範例。
+       
    * - V4.0.0
      - 2026-09-23
      - | 1.修改Robot()建立RPC連接機器人實例化介面，增加SDK中整合指令協定通訊TLS加密啟用參數配置，使用需要先安裝python依賴庫，安裝命令為：pip install python3-dtls，pip install python-mbedtls；

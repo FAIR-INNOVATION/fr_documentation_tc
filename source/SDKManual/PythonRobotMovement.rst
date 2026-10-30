@@ -336,10 +336,14 @@ jog點動立即停止
     :stub-columns: 1
     :widths: 10 30
 
-    "原型", "``ServoMoveStart(cmdType=0)``"
+    "原型", "``ServoMoveStart(self, cmdType=0, filtertime=0, gain=[-1.0, -1.0, -1.0, -1.0, -1.0, -1.0])``"
     "描述", "伺服運動開始，配合ServoJ、ServoCart指令使用"
-    "必選參數", "- ``cmdType``: 命令傳輸類型，0=XML-RPC，1=UDP透傳"
-    "默認參數", "無"
+    "必選參數", "
+    - ``cmdType``: 命令傳輸類型，0=XML-RPC，1=UDP透傳
+    - ``filtertime``: 濾波時間，單位ms，預設0
+    - ``gain``: 位置環增益陣列，長度應為6，依次對應J1~J6關節位置環增益；傳None時使用預設值[-1.0, -1.0, -1.0, -1.0, -1.0, -1.0]
+    "
+    "預設參數", "無"
     "返回值", "錯誤碼 成功-0  失敗- errcode"
 
 伺服運動結束
@@ -375,81 +379,152 @@ jog點動立即停止
     - ``cmdType``:命令傳輸類型，0=XML-RPC，1=UDP透傳;"
     "返回值", "錯誤碼 成功-0  失敗- errcode"
 
-基於UDP通訊的ServoJ、ServoMoveStart、ServoMoveEnd SDK代碼示例
+伺服運動開始程式碼範例
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. code-block:: python
     :linenos:
 
-    from time import sleep
-    import time
     from fairino import Robot
+    import time
 
-    # 與機器人控制器建立連接
-    robot = Robot.RPC('192.168.58.2')
 
-    def TestServoJUDP(self):
-        # 設置回調
-        def callback(src_type, count, cmd_id, data_len, content):
-            print("回調函數: cmd_id={} count={} data_len={} content={}".format(cmd_id, count, data_len, content))
-            return 0
+    def udp_frame_callback(src_type, count, cmd_id, data_len, content):
+        """UDP frame receive callback"""
+        print("Callback: cmd_id={} count={} data_len={} content={}".format(cmd_id, count, data_len, content))
+        return 0
 
-        robot.SetUDPCmdRpyCallback(callback)
-        # # 初始化關節位置和外部軸位置
-        j= [105, -108, 74, -66, -88.893, -1.621]
-        offset_pos = [0, 0, 0, 0, 0, 0]
-        epos = [0, 0, 0, 0]
-        # # 移動到初始位置
-        result=robot.MoveJ(joint_pos=j, tool=0, user=0, vel=100, acc=100, ovl=100,exaxis_pos=epos, blendT=-1, offset_flag=0, offset_pos=offset_pos)
-        print("MoveJ返回結果: {}".format(result))
+
+    def test_servo_j_with_filtertime(robot):
+        """ServoJ with filter time and servo gain test"""
+        print("\n========== ServoJ with Filter Time Test ==========")
+
+        j = [70.000000, -49.000000, -109.000000, -81.000000, 76.000000, 93.000000]
+        epos = [0.0, 0.0, 0.0, 0.0]
+        offset_pos = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+        # Move to initial joint position
+        robot.MoveJ(joint_pos=j, tool=1, user=0, vel=100, acc=100, ovl=100,
+                    exaxis_pos=epos, blendT=-1, offset_flag=0, offset_pos=offset_pos)
+
         vel = 0.0
         acc = 0.0
-        cmdT = 0.016
+        cmdT = 0.008
         filterT = 0.0
         gain = 0.0
-        flag = 0
-        dt = 0.1
         cmdID = 0
+        comType = 0
+        filtertime = 0
+        ServoGain = [22.0, 22.0, 22.0, 22.0, 22.0, 22.0]
 
-        # 獲取當前關節位置
-        ret, j = robot.GetActualJointPosDegree(flag)
-        if ret != 0:
-            print(f"GetActualJointPosDegree errcode:{ret}")
-        while 1:
-            count = 300
-            result = robot.ServoMoveStart(cmdType=1)
-            print("ServoMoveStart返回結果: {}".format(result))
-            while count > 0:
-                result = robot.ServoJ(joint_pos=j, axisPos=epos, acc=acc, vel=vel, cmdT=cmdT,filterT=filterT, gain=gain, id=cmdID, cmdType=1)
-                j[0] += dt
-                j[1] += dt
-                j[2] += dt
-                j[3] += dt
-                j[4] += dt
-                j[5] += dt
-                count -= 1
-                time.sleep(0.01)
-            result = robot.ServoMoveEnd(cmdType=1)
-            print("ServoMoveEnd返回結果: {}".format(result))
+        # Get current joint position
+        rtn, j = robot.GetActualJointPosDegree(0)
+        if rtn != 0:
+            print(f"GetActualJointPosDegree errcode:{rtn}")
 
-            count = 300
-            result = robot.ServoMoveStart(cmdType=1)
-            print("ServoMoveStart返回結果: {}".format(result))
-            while count > 0:
-                result = robot.ServoJ(joint_pos=j, axisPos=epos, acc=acc, vel=vel, cmdT=cmdT,filterT=filterT, gain=gain, id=cmdID, cmdType=1)
-                j[0] -= dt
-                j[1] -= dt
-                j[2] -= dt
-                j[3] -= dt
-                j[4] -= dt
-                j[5] -= dt
-                count -= 1
-                time.sleep(0.01)
-            result = robot.ServoMoveEnd(cmdType=1)
-            print("ServoMoveEnd返回結果: {}".format(result))
+        # Start servo motion with filter time and gain
+        rtn = robot.ServoMoveStart(comType, filtertime, ServoGain)
+        print(f"ServoMoveStart rtn is {rtn}")
+
+        # Read trajectory file and send ServoJ commands
+        file_path = "D://zUP/6RPTPpath.txt"
+        try:
+            with open(file_path, 'r') as fin:
+                for line in fin:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    # Parse line format: ServoJ(j1,j2,j3,j4,j5,j6,...
+                    if line.startswith("ServoJ("):
+                        values_str = line[len("ServoJ("):]
+                        parts = values_str.split(',')
+                        if len(parts) >= 6:
+                            p = [float(parts[i]) for i in range(6)]
+                            rtn = robot.ServoJ(joint_pos=p, axisPos=epos, acc=acc, vel=vel,
+                                            cmdT=cmdT, filterT=filterT, gain=gain,
+                                            id=cmdID, cmdType=comType)
+                            print(f"ServoJ rtn is {rtn}")
+        except FileNotFoundError:
+            print(f"File not found: {file_path}")
+
+        # End servo motion
+        rtn = robot.ServoMoveEnd(comType)
+        print(f"ServoMoveEnd rtn is {rtn}")
+
+        time.sleep(4)
+
+
+    def test_servo_cart_with_filtertime(robot):
+        """ServoCart with filter time and servo gain test"""
+        print("\n========== ServoCart with Filter Time Test ==========")
+
+        desc_pos_dt = [542.1690, 34.7990, 114.4800, 169.808000, -3.600000, -133.152000]
+        exaxis = [0.0, 0.0, 0.0, 0.0]
+        pos_gain = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        mode = 0
+        vel = 0.0
+        acc = 0.0
+        cmdT = 0.008
+        filterT = 0.0
+        gain = 0.0
+        filtertime = 80
+        ServoGain = [20.0, 20.0, 20.0, 20.0, 20.0, 20.0]
+
+        # Set speed and move to start point
+        robot.SetSpeed(20)
+        offset_pos = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        robot.MoveL(desc_pos=desc_pos_dt, tool=1, user=0, vel=100, acc=100, ovl=100,
+                    blendR=-1, blendMode=0, exaxis_pos=exaxis, search=0,
+                    offset_flag=0, offset_pos=offset_pos)
+
+        # Start servo motion with filter time and gain
+        rtn = robot.ServoMoveStart(0, filtertime, ServoGain)
+        print(f"ServoMoveStart rtn is {rtn}")
+
+        # Read trajectory file and send ServoCart commands
+        file_path = "D://zUP/6RCARpath.txt"
+        try:
+            with open(file_path, 'r') as fin:
+                for line in fin:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    # Parse line format: ServoCart(0,x,y,z,rx,ry,rz,...
+                    if line.startswith("ServoCart("):
+                        values_str = line[len("ServoCart("):]
+                        parts = values_str.split(',')
+                        # Skip the first element (mode=0), take next 6 values
+                        if len(parts) >= 7:
+                            desc_pos_dt = [float(parts[i]) for i in range(1, 7)]
+                            rtn = robot.ServoCart(mode=mode, desc_pos=desc_pos_dt, exaxis=exaxis,
+                                                pos_gain=pos_gain, acc=acc, vel=vel,
+                                                cmdT=cmdT, filterT=filterT, gain=gain)
+                            print(f"ServoCart rtn is {rtn}")
+        except FileNotFoundError:
+            print(f"File not found: {file_path}")
+
+        # End servo motion
+        robot.ServoMoveEnd()
+
+
+    def main():
+        # Establish connection with the robot controller
+        robot = Robot.RPC('192.168.58.2')
+        time.sleep(0.5)  # Wait for connection and data reception
+
+        # Set UDP command reply callback
+        robot.SetUDPCmdRpyCallback(udp_frame_callback)
+
+        # Run the desired test (uncomment one at a time)
+        # test_servo_j_with_filtertime(robot)
+        test_servo_cart_with_filtertime(robot)
+
+        # Close connection
         robot.CloseRPC()
-        return 0
-    TestServoJUDP(robot)
+
+
+    if __name__ == "__main__":
+        main()
 
 關節空間伺服模式運動代碼示例
 ++++++++++++++++++++++++++++++++++++++++++++

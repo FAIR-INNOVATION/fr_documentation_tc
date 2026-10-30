@@ -69,62 +69,73 @@
     int MoveGripper(int index, int pos, int vel, int force, int max_time, int block, int type, double rotNum, int rotVel, int rotTorque); 
 
 獲取夾爪運動狀態
-++++++++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: Java
     :linenos:
 
     /**
-    * @brief  獲取夾爪運動狀態(僅末端開放協定定義，已適配設備獲取的運動狀態為透傳值)
-    * @return List[0]:錯誤碼; List[1] : fault  0-無錯誤，其他-有錯誤; List[2]: staus  0-運動未完成，1-運動完成未偵測到物體 2-運動完成偵測到物體
+    * @brief  獲取夾爪運動狀態（401版本起，末端協議與已適配設備夾爪運動狀態反饋定義統一）
+    * @param  [out] fault  0-無錯誤，其他-有錯誤
+    * @param  [out] staus  0-運動未完成，1-運動完成未檢測到物體 2-運動完成檢測到物體 3-運動完成檢測到物體掉落
+    * @return  錯誤碼
     */
-    List<Integer> GetGripperMotionDone(); 
-
+    public List<Integer> GetGripperMotionDone()
+    
 等待夾爪運動狀態
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: Java
     :linenos:
 
     /**
-    * @brief  等待夾爪運動狀態
-    * @param  [in]  status  0-運動未完成，1-運動完成未偵測到物體 2-運動完成偵測到物體
-    * @param  [in] timeout 逾時時間（ms） -1永久等待
+    * @brief  等待夾爪運動狀態（401版本起，末端協議與已適配設備夾爪運動狀態反饋定義統一）
+    * @param  [in]  staus  0-運動未完成，1-運動完成未檢測到物體 2-運動完成檢測到物體 3-運動完成檢測到物體掉落
+    * @param  [in] timeout 超時時間（ms） -1永久等待
     * @param  [in] strategy  0-停止報錯，1-繼續運行
     * @param  [in] type  0-平行夾爪，1-旋轉夾爪
     * @return  錯誤碼
     */
-    public int GripperWaitMotionDone(int status, int timeout, int strategy, int type)
+    public int GripperWaitMotionDone(int staus, int timeout, int strategy, int type)
 
-等待夾爪運動狀態代碼示例
+等待夾爪運動狀態程式碼範例
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: Java
     :linenos:
 
-    public static void TestGripperWaitMotionDone(Robot robot)
+    public void TestGetGripperMotionDone()
     {
         int rtn;
+        int status = 0;
+        int fault = 0;
+        ROBOT_STATE_PKG pkg = new ROBOT_STATE_PKG();
 
         // 夾爪張開
-        rtn = robot.MoveGripper(1, 0, 100, 100, 30000, 0, 0, 0, 0, 0);
+        rtn = robot.MoveGripper(2, 50, 50, 100, 30000, 0, 0, 0, 0, 0);
         System.out.println("MoveGripper(張開) ret=" + rtn);
-        try {
-            Thread.sleep(4000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
-
+        robot.Sleep(2000);
+        pkg = robot.GetRobotRealTimeState();
+        System.out.println(" gripper_motiondone " + pkg.gripper_motiondone);
         // 夾爪閉合
-        rtn = robot.MoveGripper(1, 90, 100, 100, 30000, 0, 0, 0, 0, 0);
+        rtn = robot.MoveGripper(2, 90, 100, 100, 30000, 0, 0, 0, 0, 0);
         System.out.println("MoveGripper(閉合) ret=" + rtn);
+        robot.Sleep(2000);
+        pkg = robot.GetRobotRealTimeState();
+        System.out.println(" gripper_motiondone " + pkg.gripper_motiondone);
+        // 等待運動完成未檢測到物體，超時5s，停止報錯
+        rtn = robot.GripperWaitMotionDone(2, 5000, 0, 0);
+        System.out.println("GripperWaitMotionDone(等待完成未檢測到物體) ret=" + rtn);
 
-        // 等待運動完成未偵測到物體，逾時30s，停止報錯
-        rtn = robot.GripperWaitMotionDone(2, 30000, 0, 0);
-        System.out.println("GripperWaitMotionDone(等待完成未偵測到物體) ret=" + rtn);
-
-        // 夾爪張開
-        rtn = robot.MoveGripper(1, 0, 100, 100, 30000, 0, 0, 0, 0, 0);
-        System.out.println("MoveGripper(張開) ret=" + rtn);
-    }    
-
+        while (true)
+        {
+            List<Integer> result = robot.GetGripperMotionDone();
+            fault = result.get(1);
+            status = result.get(2);
+            System.out.println("motion status:" + fault + "," + status);
+            pkg = robot.GetRobotRealTimeState();
+            System.out.println(" error code " + pkg.main_code + "," + pkg.sub_code);
+            robot.Sleep(500);
+        }
+    }
+    
 獲取夾爪激活狀態
 ++++++++++++++++++++++++++++++++
 .. code-block:: Java

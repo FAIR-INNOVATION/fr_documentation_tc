@@ -5,34 +5,38 @@
     :maxdepth: 5
 
 配置夾爪
-++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: c++
     :linenos:
 
-    /**
-    * @brief  配置夾爪
-    * @param  [in] company  夾爪廠商，待定
-    * @param  [in] device  設備號，暫不使用，默認爲0
-    * @param  [in] softvesion  軟件版本號，暫不使用，默認爲0
-    * @param  [in] bus 設備掛在末端總線位置，暫不使用，默認爲0
-    * @return  錯誤碼
-    */
-    errno_t  SetGripperConfig(int company, int device, int softvesion, int bus);
+	/**
+	 * @brief  配置夾爪
+	 * @param  [in] company  夾爪廠商，1-ROBOTIQ，2-慧靈，3-天機，4-大寰，5-知行，6-鈞舵，7-美團，8-增廣
+	 * @param  [in] device  設備號，ROBOTIQ(0-2F-85;1-2F-140;2-真空夾爪;3-三指夾爪;4-Hand-E)，
+								   慧靈(0-Z-EFG-RNM;1-Z-EFG-100;2-Z-EFG-20P;3-Z-EFG-50)，天機(0-TEG-110)，大寰(0-PGI-140)，
+								   知行(0-CTPM2F20)，鈞舵(0-RG,1-REG)，美團(0-MT-ACTUATOR)，增廣(0-RM-GB-11-40-2-ITG)
+	 * @param  [in] softvesion  軟體版本號，暫不使用，預設為0
+	 * @param  [in] bus 設備掛在末端總線位置，暫不使用，預設為0
+	 * @return  錯誤碼
+	 */
+	errno_t SetGripperConfig(int company, int device, int softvesion, int bus);
 
 獲取夾爪配置
-++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: c++
     :linenos:
 
-    /**
-    * @brief  獲取夾爪配置
-    * @param  [in] company  夾爪廠商，待定
-    * @param  [in] device  設備號，暫不使用，默認爲0
-    * @param  [in] softvesion  軟件版本號，暫不使用，默認爲0
-    * @param  [in] bus 設備掛在末端總線位置，暫不使用，默認爲0
-    * @return  錯誤碼
-    */
-    errno_t  GetGripperConfig(int *company, int *device, int *softvesion, int *bus);
+	/**
+	 *@brief  獲取夾爪配置
+	 *@param  [out] company  夾爪廠商，1-Robotiq，2-慧靈，3-天機，4-大寰，5-知行，6-鈞舵，7-美團，8-增廣
+	 *@param  [out] device  設備號，ROBOTIQ(0-2F-85;1-2F-140;2-真空夾爪;3-三指夾爪;4-Hand-E)，
+								   慧靈(0-Z-EFG-RNM;1-Z-EFG-100;2-Z-EFG-20P;3-Z-EFG-50)，天機(0-TEG-110)，大寰(0-PGI-140)，
+								   知行(0-CTPM2F20)，鈞舵(0-RG,1-REG)，美團(0-MT-ACTUATOR)，增廣(0-RM-GB-11-40-2-ITG)
+	 *@param  [out] softvesion  軟體版本號，暫不使用，預設為0
+	 *@param  [out] bus 設備掛在末端總線位置，暫不使用，預設為0
+	 *@return  錯誤碼
+	 */
+	errno_t GetGripperConfig(int *company, int *device, int *softvesion, int *bus);
 
 激活夾爪
 ++++++++++++++++++++++++++
@@ -78,12 +82,12 @@
     :linenos:
 
     /**
-    * @brief  獲取夾爪運動狀態(僅末端開放協定定義，已適配設備獲取的運動狀態為透傳值)
-    * @param  [out] fault  0-無錯誤，其他-有錯誤
-    * @param  [out] status  0-運動未完成，1-運動完成未偵測到物體 2-運動完成偵測到物體
-    * @return  錯誤碼
+    * @brief 獲取夾爪運動狀態（401版本起，末端協議與已適配設備夾爪運動狀態反饋定義統一）
+    * @param [out] fault 0-無錯誤，其他-有錯誤
+    * @param [out] status 0-運動未完成，1-運動完成未檢測到物體;2-運動完成檢測到物體;3-運動完成檢測到物體掉落;
+    * @return 錯誤碼
     */
-    errno_t GetGripperMotionDone(uint16_t *fault, uint8_t *status);
+    errno_t GetGripperMotionDone(int& fault,int& status);
 
 獲取夾爪激活狀態
 ++++++++++++++++++++++++++
@@ -349,46 +353,60 @@
     :linenos:
 
     /**
-    * @brief 等待夾爪運動狀態(僅末端開放協定定義，已適配設備獲取的運動狀態為透傳值)
-    * @param [in] status 0-運動未完成，1-運動完成未偵測到物體 2-運動完成偵測到物體
-    * @param [in] timeout 逾時時間（ms） -1永久等待
+    * @brief 等待夾爪運動狀態（401版本起，末端協議與已適配設備夾爪運動狀態反饋定義統一）
+    * @param [in] staus 0-運動未完成，1-運動完成未檢測到物體;2-運動完成檢測到物體;3-運動完成檢測到物體掉落
+    * @param [in] timeout 超時時間（ms） -1永久等待
     * @param [in] strategy 0-停止報錯，1-繼續運行
     * @param [in] type 0-平行夾爪，1-旋轉夾爪
     * @return 錯誤碼
     */
-    errno_t GripperWaitMotionDone(int status, int timeout, int strategy, int type);
+    errno_t GripperWaitMotionDone(int staus, int timeout, int strategy, int type);
     
 等待夾爪運動狀態代碼示例
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: c++
     :linenos:
 
-    int TestGripperWaitMotionDone()
+    int TestGetGripperMotionDone()
     {
-    ROBOT_STATE_PKG pkg = {};
-    FRRobot robot;
-    robot.LoggerInit();
-    robot.SetLoggerLevel(1);
-    robot.SetReConnectParam(true, 30000, 500);
-    int rtn = robot.RPC("192.168.58.2");
-    if (rtn != 0)
-    {
-        return -1;
-    }
-    for (int i = 0; i < 10; i++)
-    {
-        rtn = robot.MoveGripper(1, 0, 10, 100, 30000, 0, 0, 0, 0, 0);
-        printf("MoveGripper(Open) ret=%d\n", rtn);
-        rtn = robot.GripperWaitMotionDone(1, 10000, 0, 0);
-        printf("GripperWaitMotionDone(Wait for motion completed without object detection) ret=%d\n", rtn);
-        rtn = robot.MoveGripper(1, 90, 10, 100, 30000, 0, 0, 0, 0, 0);
-        printf("MoveGripper(Close) ret=%d\n", rtn);
-        rtn = robot.GripperWaitMotionDone(1, 10000, 0, 0);
-        printf("GripperWaitMotionDone(Wait for motion completed without object detection) ret=%d\n", rtn);
-    }
-    robot.Sleep(1000);
-    robot.CloseRPC();
-    robot.Sleep(1000);
+        ROBOT_STATE_PKG pkg = {};
+        FRRobot robot;
+        robot.LoggerInit();
+        robot.SetLoggerLevel(1);
+        robot.SetReConnectParam(true, 30000, 500);
+        int rtn = robot.RPC("192.168.58.2");
+        if (rtn != 0)
+        {
+            return -1;
+        }
+        uint8_t status = 0;
+        uint16_t fault = 0;
+        // Gripper open
+        rtn = robot.MoveGripper(2, 50, 50, 100, 30000, 0, 0, 0, 0, 0);
+        printf("MoveGripper(open) ret=%d\n", rtn);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+        robot.GetRobotRealTimeState(&pkg);
+        printf(" gripper_motiondone %d)\n", pkg.gripper_motiondone);
+        // Gripper close
+        rtn = robot.MoveGripper(2, 90, 100, 100, 30000, 0, 0, 0, 0, 0);
+        printf("MoveGripper(close) ret=%d\n", rtn);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+        robot.GetRobotRealTimeState(&pkg);
+        printf(" gripper_motiondone %d)\n", pkg.gripper_motiondone);
+        // Wait for motion completion without object detection, timeout 5s, stop and report error
+        rtn = robot.GripperWaitMotionDone(2, 5000, 0, 0);
+        printf("GripperWaitMotionDone(wait for completion, no object detected) ret=%d\n", rtn);
+        while (true)
+        {
+            robot.GetGripperMotionDone(&fault, &status);
+            printf("motion status:%d,%d\n", fault, status);
+            robot.GetRobotRealTimeState(&pkg);
+            printf(" error code %d,%d\n", pkg.main_code, pkg.sub_code);
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        }
+        robot.CloseRPC();
+        robot.Sleep(1000);
+        return 0;
     }
 
 傳動帶啓動、停止

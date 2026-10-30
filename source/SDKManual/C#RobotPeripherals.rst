@@ -69,27 +69,27 @@
     int MoveGripper(int index, int pos, int vel, int force, int max_time, byte block, int type, double rotNum, int rotVel, int rotTorque);
 
 獲取夾爪運動狀態
-++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: c#
     :linenos:
 
     /**
-    * @brief  獲取夾爪運動狀態(僅末端開放協定定義，已適配設備獲取的運動狀態為透傳值)
+    * @brief  獲取夾爪運動狀態(401版本起，末端協議與已適配設備夾爪運動狀態反饋定義統一)
     * @param  [out] fault  0-無錯誤，其他-有錯誤
-    * @param  [out] staus  0-運動未完成，1-運動完成未偵測到物體 2-運動完成偵測到物體
+    * @param  [out] staus  0-運動未完成，1-運動完成未檢測到物體 2-運動完成檢測到物體 3-運動完成檢測到物體掉落
     * @return  錯誤碼
     */
     int GetGripperMotionDone(ref int fault, ref int status); 
 
 獲取夾爪激活狀態
-++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: c#
     :linenos:
 
     /**
     * @brief  獲取夾爪激活狀態
     * @param  [out] fault  0-無錯誤，1-有錯誤
-    * @param  [out] status  bit0~bit15對應夾爪編號0~15，bit=0爲未激活，bit=1爲激活
+    * @param  [out] status  bit0~bit15對應夾爪編號0~15，bit=0為未激活，bit=1為激活
     * @return  錯誤碼
     */
     int GetGripperActivateStatus(ref int fault, ref int status);
@@ -100,45 +100,53 @@
     :linenos:
 
     /**
-    * @brief  等待夾爪運動狀態（僅末端開放協定定義，已適配設備status定義透傳各夾爪廠商）
-    * @param  [in] status  0-運動未完成，1-運動完成未偵測到物體 2-運動完成偵測到物體
-    * @param  [in] timeout 逾時時間（ms） -1永久等待
+    * @brief  等待夾爪運動狀態（401版本起，末端協議與已適配設備夾爪運動狀態反饋定義統一）
+    * @param  [in]  staus  0-運動未完成，1-運動完成未檢測到物體 2-運動完成檢測到物體 3-運動完成檢測到物體掉落
+    * @param  [in] timeout 超時時間（ms） -1永久等待
     * @param  [in] strategy  0-停止報錯，1-繼續運行
     * @param  [in] type  0-平行夾爪，1-旋轉夾爪
     * @return  錯誤碼
     */
-    public int GripperWaitMotionDone(int status, int timeout, int strategy, int type) 
+    public int GripperWaitMotionDone(int staus, int timeout, int strategy, int type) 
     
-等待夾爪運動狀態代碼示例
+等待夾爪運動狀態程式碼範例
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: c#
     :linenos:
 
-    public void TestGripperWaitMotionDone()
+    public void TestGetGripperMotionDone()
     {
         int rtn;
+        int status = 0;
+        int fault = 0;
         ROBOT_STATE_PKG pkg = new ROBOT_STATE_PKG();
 
-
         // 夾爪張開
-        rtn = robot.MoveGripper(1, 50, 50, 100, 30000, 0, 0, 0, 0, 0);
+        rtn = robot.MoveGripper(2, 50, 50, 100, 30000, 0, 0, 0, 0, 0);
         Console.WriteLine("MoveGripper(張開) ret={0}", rtn);
         Thread.Sleep(2000);
         robot.GetRobotRealTimeState(ref pkg);
         Console.WriteLine(" gripper_motiondone {0})", pkg.gripper_motiondone);
         // 夾爪閉合
-        rtn = robot.MoveGripper(1, 90, 100, 100, 30000, 0, 0, 0, 0, 0);
+        rtn = robot.MoveGripper(2, 90, 100, 100, 30000, 0, 0, 0, 0, 0);
         Console.WriteLine("MoveGripper(閉合) ret={0}", rtn);
         Thread.Sleep(2000);
         robot.GetRobotRealTimeState(ref pkg);
         Console.WriteLine(" gripper_motiondone {0}", pkg.gripper_motiondone);
-        // 等待運動完成未偵測到物體，逾時30s，停止報錯
-        rtn = robot.GripperWaitMotionDone(2, -1, 0, 0);
-        Console.WriteLine("GripperWaitMotionDone(等待完成未偵測到物體) ret={0}", rtn);
+        // 等待運動完成未檢測到物體，超時5s，停止報錯
+        rtn = robot.GripperWaitMotionDone(2, 5000, 0, 0);
+        Console.WriteLine("GripperWaitMotionDone(等待完成未檢測到物體) ret={0}", rtn);
 
-        // 夾爪張開
-        rtn = robot.MoveGripper(1, 0, 100, 100, 30000, 0, 0, 0, 0, 0);
-        Console.WriteLine("MoveGripper(張開) ret={0}", rtn);
+        while (true)
+        {
+
+            robot.GetGripperMotionDone(ref fault, ref status);
+            Console.WriteLine("motion status:{0},{1}\n", fault, status);
+            robot.GetRobotRealTimeState(ref pkg);
+            Console.WriteLine(" error code {0},{1}", pkg.main_code, pkg.sub_code);
+            Thread.Sleep(500);
+
+        }
     }
 
 獲取夾爪位置

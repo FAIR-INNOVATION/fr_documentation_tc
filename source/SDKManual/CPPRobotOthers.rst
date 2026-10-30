@@ -418,6 +418,53 @@
     * @return 錯誤碼
     */
     errno_t JointAllParamUpgrade(std::string path);
+
+取得關節全參數升級進度百分比
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 取得關節全參數升級進度百分比
+    * @param [out] progress 升級進度百分比[0-100], -1:升級失敗
+    * @return 錯誤碼
+    */
+    errno_t GetJointAllParamUpgradeProgress(int& progress);
+    
+關節全參數升級並查詢關節全參數升級進度程式碼範例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c++
+    :linenos:
+
+    int TestJointAllParamUpgrade()
+    {
+        ROBOT_STATE_PKG pkg = {};
+        FRRobot robot;
+        robot.LoggerInit();
+        robot.SetLoggerLevel(1);
+        int rtn = robot.RPC("192.168.58.2");
+        if (rtn != 0)
+        {
+            return -1;
+        }
+        robot.SetReConnectParam(true, 30000, 500);
+        robot.RobotEnable(0);
+        robot.Sleep(200);
+        rtn = robot.JointAllParamUpgrade("D://zUP/upgrade/FR3WMS/jointallparameters.db");
+        printf("robot JointAllParamUpgrade rtn is %d\n", rtn);
+        
+        int upgradeProgress = 0;
+        while (upgradeProgress < 100)
+        {
+            robot.GetJointAllParamUpgradeProgress(upgradeProgress);
+            printf("robot joint all param upgrade progress : %d\n", upgradeProgress);
+            robot.Sleep(200);
+        }
+        robot.CloseRPC();
+        return 0;
+    }    
     
 機器人從站韌體升級代碼示例
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -758,5 +805,64 @@ UDP指令下發代碼示例
         robot.Sleep(2000);
         robot.CloseRPC();
         robot.Sleep(1000);
+        return 0;
+    }    
+
+資料備份包上傳升級
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 資料備份包上傳升級
+    * @param [in] filePath 上傳資料備份包檔案路徑；D://zUP/fr_user_data.tar.gz
+    * @return 錯誤碼
+    */
+    errno_t DataPackageUpgrade(std::string filePath);
+    
+取得資料備份包升級進度百分比
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 取得資料備份包升級進度百分比
+    * @param [out] progress 升級進度百分比[0-100], -1:升級失敗
+    * @return 錯誤碼
+    */
+    errno_t GetDataPackageUpgradeProgress(int& progress);
+        
+資料備份包上傳升級並查詢升級進度程式碼範例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    int TestDataPackageUpgrade()
+    {
+        ROBOT_STATE_PKG pkg = {};
+        FRRobot robot;
+        robot.LoggerInit();
+        robot.SetLoggerLevel(1);
+        int rtn = robot.RPC("192.168.58.2");
+        if (rtn != 0)
+        {
+            return -1;
+        }
+        robot.SetReConnectParam(true, 30000, 500);
+        robot.Sleep(200);
+        rtn = robot.DataPackageUpgrade("D://zUP/upgrade/FR5/fr_user_data.tar.gz");
+        printf("robot DataPackageUpgrade rtn is %d\n", rtn);
+        
+        int upgradeProgress = 0;
+        while (upgradeProgress < 100)
+        {
+            robot.GetDataPackageUpgradeProgress(upgradeProgress);
+            printf("robot data package upgrade progress : %d\n", upgradeProgress);
+            robot.Sleep(200);
+        }
+        robot.CloseRPC();
         return 0;
     }    

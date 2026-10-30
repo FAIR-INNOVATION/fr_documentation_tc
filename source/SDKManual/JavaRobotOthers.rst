@@ -345,6 +345,42 @@
     */
     public int JointAllParamUpgrade(String path)
 
+取得關節全參數升級進度百分比
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    /**
+    * @brief 取得關節全參數升級進度百分比
+    * @return List[0]:錯誤碼; List[1]:升級進度百分比[0-100], -1:升級失敗
+    */
+    public List<Integer> GetJointAllParamUpgradeProgress()
+
+關節全參數升級並查詢關節全參數升級進度程式碼範例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    public static void TestJointAllParamUpgrade(Robot robot)
+    {
+        ROBOT_STATE_PKG pkg = new ROBOT_STATE_PKG();
+        int rtn = 0;
+
+        robot.RobotEnable(0);
+        robot.Sleep(200);
+
+        rtn = robot.JointAllParamUpgrade("D://zUP/upgrade/FR3WMS/jointallparameters.db");
+        System.out.println("robot JointAllParamUpgrade rtn is " + rtn);
+        int upgradeProgress = 0;
+        while (upgradeProgress < 100)
+        {
+            List<Integer> state = robot.GetJointAllParamUpgradeProgress();
+            upgradeProgress = state.get(1);
+            System.out.println("robot joint all param upgrade progress : " + upgradeProgress);
+            robot.Sleep(200);
+        }
+    }    
+
 機器人從站固件升級代碼示例
 +++++++++++++++++++++++++++++++++++++++++++++++++++++
 .. code-block:: Java
@@ -616,3 +652,50 @@ UDP發送指令幀
 
         System.out.println("========== TCP 驗證結束（應答見上方列印） ==========");
     }    
+
+資料備份包上傳升級
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    /**
+    * @brief 資料備份包上傳升級
+    * @param [in] filePath 上傳資料備份包檔案路徑；D://zUP/fr_user_data.tar.gz
+    * @return 錯誤碼
+    */
+    public int DataPackageUpgrade(String filePath)
+
+取得資料備份包升級進度百分比
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    /**
+    * @brief 取得資料備份包升級進度百分比
+    * @return List[0]:錯誤碼; List[1]:升級進度百分比[0-100], -1:升級失敗
+    */
+    public List<Integer> GetDataPackageUpgradeProgress()
+
+資料備份包上傳升級並查詢升級進度程式碼範例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: Java
+    :linenos:
+
+    public static void TestDataPackageUpgrade(Robot robot)
+    {
+        ROBOT_STATE_PKG pkg = new ROBOT_STATE_PKG();
+        int rtn = 0;
+        robot.Sleep(200);
+
+        rtn = robot.DataPackageUpgrade("D://zUP/upgrade/FR3WMS/fr_user_data.tar.gz");
+        System.out.println("robot DataPackageUpgrade rtn is " + rtn);
+
+        int upgradeProgress = 0;
+        while (upgradeProgress < 100)
+        {
+            List<Integer> state = robot.GetDataPackageUpgradeProgress();
+            upgradeProgress = state.get(1);
+            System.out.println("robot data package upgrade progress : " + upgradeProgress);
+            robot.Sleep(200);
+        }
+    }
