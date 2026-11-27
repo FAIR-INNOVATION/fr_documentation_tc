@@ -130,6 +130,18 @@
      - ✅
      - :download:`下載<_static/_doc/CE-MD认证证书.zip>`
 
+   * - **CE-MR證書**
+     - ✅
+     - ✅
+     - ✅
+     - ✅
+     - ✅
+     - ✅
+     - ✅
+     - ✅
+     - ✅
+     - :download:`下載<_static/_doc/CE-MR认证证书.pdf>`
+
    * - **功能安全證書**
      - ✅
      - ✅
