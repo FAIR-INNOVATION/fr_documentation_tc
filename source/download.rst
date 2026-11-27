@@ -116,7 +116,7 @@
      - ✅
      - ✅
      - ✅
-     - :download:`下載<_static/_doc/CE-EMC认证.pdf>`
+     - :download:`下載<_static/_doc/CE-EMC测试证书.pdf>`
 
    * - **CE-MD證書**
      - ✅
@@ -140,7 +140,7 @@
      - ✅
      - ✅
      - ✅
-     - :download:`下載<_static/_doc/功能安全认证证书.zip>`
+     - :download:`下載<_static/_doc/功能安全认证证书.pdf>`
 
    * - **KCs證書**
      - ✅
