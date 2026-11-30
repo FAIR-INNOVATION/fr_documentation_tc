@@ -815,11 +815,13 @@ UDP指令下發代碼示例
     :linenos:
 
     /**
-    * @brief 資料備份包上傳升級
-    * @param [in] filePath 上傳資料備份包檔案路徑；D://zUP/fr_user_data.tar.gz
+    * @brief 數據備份包上傳升級
+    * @param [in] filePath 上傳數據備份包文件路徑；D://zUP/fr_user_data.tar.gz
+    * @param [in] isSafetyParamUpgrade 是否升級安全配置參數
+    * @param [in] pwd 安全密碼
     * @return 錯誤碼
     */
-    errno_t DataPackageUpgrade(std::string filePath);
+    errno_t DataPackageUpgrade(std::string filePath, bool isSafetyParamUpgrade = false, std::string pwd = "");
     
 取得資料備份包升級進度百分比
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -853,9 +855,8 @@ UDP指令下發代碼示例
         }
         robot.SetReConnectParam(true, 30000, 500);
         robot.Sleep(200);
-        rtn = robot.DataPackageUpgrade("D://zUP/upgrade/FR5/fr_user_data.tar.gz");
+        rtn = robot.DataPackageUpgrade("D://zUP/upgrade/FR5/fr_user_data.tar.gz", true, "12345678");
         printf("robot DataPackageUpgrade rtn is %d\n", rtn);
-        
         int upgradeProgress = 0;
         while (upgradeProgress < 100)
         {
@@ -865,4 +866,4 @@ UDP指令下發代碼示例
         }
         robot.CloseRPC();
         return 0;
-    }    
+    }

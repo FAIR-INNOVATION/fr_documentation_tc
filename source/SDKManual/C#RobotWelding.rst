@@ -151,12 +151,11 @@
 
 設置擺動參數
 ++++++++++++++++++++++++++++++++++
-.. versionadded:: C#SDK-V1.1.3  Web-3.8.2
     
 .. code-block:: c#
     :linenos:
 
-    /** 
+    /**
     * @brief 設置擺動參數
     * @param [in] weaveNum 擺焊參數配置編號
     * @param [in] weaveType 擺動類型 0-平面三角波擺動；1-垂直L型三角波擺動；2-順時針圓形擺動；3-逆時針圓形擺動；4-平面正弦波擺動；5-垂直L型正弦波擺動；6-垂直三角波擺動；7-垂直正弦波擺動
@@ -171,9 +170,12 @@
     * @param [in] weaveCircleRadio 圓形擺動-回調比率(0-100%)
     * @param [in] weaveStationary 擺動位置等待，0-等待時間內位置繼續移動；1-等待時間內位置靜止
     * @param [in] weaveYawAngle 擺動方向方位角(繞擺動Z軸旋轉)，單位°
-    * @return 錯誤碼 
+    * @param [in] weaveRotAngle 擺動方向側傾角(繞擺動X軸偏轉)，單位°[-180-180]，默認0
+    * @param [in] weavePendulumLength 搖槍擺動的擺長，單位mm，默認0(不啟用搖槍擺動)
+    * @param [in] weavePendulumAngle 搖槍擺動的擺角，單位°，默認0(不啟用搖槍擺動)
+    * @return 錯誤碼
     */
-    int WeaveSetPara(int weaveNum, int weaveType, double weaveFrequency, int weaveIncStayTime, double weaveRange, double weaveLeftRange, double weaveRightRange, int additionalStayTime, int weaveLeftStayTime, int weaveRightStayTime, int weaveCircleRadio, int weaveStationary, double weaveYawAngle, double weaveRotAngle=0);
+    public int WeaveSetPara(int weaveNum, int weaveType, double weaveFrequency, int weaveIncStayTime, double weaveRange, double weaveLeftRange, double weaveRightRange, int additionalStayTime, int weaveLeftStayTime, int weaveRightStayTime, int weaveCircleRadio, int weaveStationary, double weaveYawAngle, double weaveRotAngle = 0, double weavePendulumLength = 0, double weavePendulumAngle = 0)
 
 設置焊接參數代碼示例
 ++++++++++++++++++++++++++++++++++
@@ -1937,4 +1939,448 @@
         robot.NewSplineEnd();
 
         Console.WriteLine("TestSplineWeave completed");
+    }
+
+設置運動實時偏移
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief  設置運動實時偏移
+    * @param [in] mode 偏移坐標系；0-工件坐標系；1-基坐標系；2-工具坐標系；3-擺動坐標系
+    * @param [in] offset 實時偏移量[mm，°]
+    * @return  錯誤碼
+    */
+    public int SetCartOffsetRT(int mode, DescPose offset)
+
+設置運動實時偏移代碼示例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    public void TestSetCartOffsetRT()
+    {
+        JointPos j1 = new JointPos(-72.561f, -38.933f, 92.047f, -143.101f, -90.000f, 17.439f);
+        JointPos j2 = new JointPos(-100.211f, -44.358f, 105.565f, -151.192f, -90.007f, -10.211f);
+        DescPose d1 = new DescPose(-300.008f, 599.999f, -199.999f, -0.013f, -0.004f, 0.000f);
+        DescPose d2 = new DescPose(-0.004f, 599.977f, -200.038f, -0.017f, -0.004f, 0.000f);
+        ExaxisPos ex = new ExaxisPos(0.0f, 0.0f, 0.0f, 0.0f);
+        DescPose zeroOff = new DescPose(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+
+        bool running = true;
+
+        // 後台線程：MoveL 往返，讓機器人持續運動，實時偏移才能疊加生效
+        Thread motion = new Thread(() =>
+        {
+            while (running)
+            {
+                int rtn = robot.MoveL(j1, d1, 1, 0, 100, 100, 100, -1, 0, ex, 0, 0, zeroOff, 100, 0, 0, 10);
+                Console.WriteLine($"moveL errcode:{rtn}");
+                if (!running)
+                {
+                    break;
+                }
+                rtn = robot.MoveL(j2, d2, 1, 0, 100, 100, 100, -1, 0, ex, 0, 0, zeroOff, 100, 0, 0, 10);
+                Console.WriteLine($"moveL errcode:{rtn}");
+            }
+        });
+        motion.IsBackground = true;
+        motion.Start();
+
+        // UI 線程：彈窗輸入 y 偏移量(mm)，回車下發；點取消/關閉彈窗結束測試
+        while (true)
+        {
+            string input = Interaction.InputBox("Please input offset y value (mm):",
+                "SetCartOffsetRT 實時偏移(mode=1 基坐標系)", "0");
+            if (string.IsNullOrEmpty(input))
+            {
+                break;
+            }
+
+            double inputVal;
+            if (double.TryParse(input, out inputVal))
+            {
+                DescPose offsetPos = new DescPose(0, 0, 0, 0, 0, 0);
+                offsetPos.tran.y = (float)inputVal;
+                int ret = robot.SetCartOffsetRT(1, offsetPos);
+                Console.WriteLine($"SetCartOffsetRT y={inputVal} rtn is {ret}");
+            }
+            else
+            {
+                MessageBox.Show("Invalid number!", "SetCartOffsetRT");
+            }
+        }
+
+        // 結束：先歸零偏移，再停止往返運動
+        int clearRtn = robot.SetCartOffsetRT(1, new DescPose(0, 0, 0, 0, 0, 0));
+        Console.WriteLine($"SetCartOffsetRT clear rtn is {clearRtn}");
+        running = false;
+        for (int i = 0; i < 100 && motion.IsAlive; i++)
+        {
+            Thread.Sleep(100);
+        }
+    }
+
+設置焊接類型
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置焊接類型
+    * @param [in] type 0-電弧焊；1-激光焊
+    * @return 錯誤碼
+    */
+    public int SetWeldType(int type)
+
+設置焊機廠商
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置焊機廠商
+    * @param [in] value 101-麥格米特；102-OTC；103-松下；104-米勒；1001-everlast激光焊
+    * @return 錯誤碼
+    */
+    public int SetWeldCompany(int value)
+
+設置送絲速度
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置送絲速度
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [in] status 送絲速度值
+    * @return 錯誤碼
+    */
+    public int SetWeldWFS(int io_type, double status)
+
+設置焊接弧長
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置焊接弧長
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [in] status 弧長
+    * @return 錯誤碼
+    */
+    public int SetWeldArcLen(int io_type, int status)
+
+設置電弧控制值
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置電弧控制值
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [in] status 電弧控制值
+    * @return 錯誤碼
+    */
+    public int SetWeldArcCtrl(int io_type, int status)
+
+設置程序槽號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置程序槽號
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [in] status 程序槽號值
+    * @return 錯誤碼
+    */
+    public int SetWeldSlot(int io_type, int status)
+
+設置"禁止焊接"
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置"禁止焊接"DO
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [in] status 0-關閉"禁止焊接"；1-開啟"禁止焊接"
+    * @return 錯誤碼
+    */
+    public int SetWeldDisable(int io_type, int status)
+
+設置送絲速度UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置送絲速度UDP自定義控制字序號
+    * @param [in] udpNum UDP自定義控制字序號，默認44
+    * @return 錯誤碼
+    */
+    public int SetweldWFSUdpNum(int udpNum)
+
+設置弧長UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置弧長UDP自定義控制字序號
+    * @param [in] udpNum UDP自定義控制字序號，默認45
+    * @return 錯誤碼
+    */
+    public int SetWeldArcLenUdpNum(int udpNum)
+
+設置電弧控制UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置電弧控制UDP自定義控制字序號
+    * @param [in] udpNum UDP自定義控制字序號，默認46
+    * @return 錯誤碼
+    */
+    public int SetWeldArcCtrlUdpNum(int udpNum)
+
+設置程序槽號UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置程序槽號UDP自定義控制字序號
+    * @param [in] udpNum UDP自定義控制字序號，默認47
+    * @return 錯誤碼
+    */
+    public int SetWeldSlotUdpNum(int udpNum)
+
+設置"禁止焊接"UDP擴展DO序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置"禁止焊接"UDP擴展DO序號
+    * @param [in] DONum UDP擴展DO序號，默認18
+    * @return 錯誤碼
+    */
+    public int SetWeldDisableExtDoNum(int DONum)
+
+設置"協同狀態"UDP擴展DI序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置"協同狀態"UDP擴展DI序號
+    * @param [in] DINum UDP擴展DI序號，默認-1不啟用
+    * @return 錯誤碼
+    */
+    public int SetWeldSynStateExtDINum(int DINum)
+
+焊機設置代碼示例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    public void TestWeldSetParam()
+    {
+
+        JointPos j1 = new JointPos(-115.844, -49.503, 92.747, -133.077, -89.998, -25.868);
+        JointPos j2 = new JointPos(-149.585, -45.684, 82.489, -126.665, -90.092, -59.608);
+        DescPose d1 = new DescPose(198.357, 643.556, 103.910, 179.851, 0.075, 0.023);
+        DescPose d2 = new DescPose(565.183, 449.906, 118.825, 179.849, 0.074, 0.023);
+
+        //JointPos j1 = new JointPos(-143.902, -59.161, 101.339, -130.844, -90.116, -56.026);
+        //JointPos j2 = new JointPos(-112.507, -77.118, 129.920, -141.195, -89.783, -24.639);
+        //DescPose d1 = new DescPose(436.675, 437.436, 148.030, 178.907, 0.265, 1.550);
+        //DescPose d2 = new DescPose(75.368, 437.428, 148.031, 178.907, 0.265, 1.549);
+        ExaxisPos ex = new ExaxisPos(0.0f, 0.0f, 0.0f, 0.0f);
+        DescPose zeroOff = new DescPose(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+
+        int rtn;
+        // 1) 選擇電弧焊、米勒焊機；之後 io_type=1 即按 UDP 鏈路下發
+        rtn = robot.SetWeldType(0);                 // 0-電弧焊；1-激光焊
+        Console.WriteLine($"SetWeldType(電弧焊): {rtn}");
+        rtn = robot.SetWeldCompany(104);            // 104-米勒
+        Console.WriteLine($"SetWeldCompany(米勒): {rtn}");
+        rtn = robot.ExtDevLoadUDPDriver();          // 建立機器人 UDP 外設通信
+        Console.WriteLine($"ExtDevLoadUDPDriver: {rtn}");
+        Thread.Sleep(2000);
+
+        rtn = robot.MoveL(j1, d1, 0, 0, 100, 100, 100, -1, 0, ex, 0, 0, zeroOff, 100, 0, 0, 10);
+        Console.WriteLine($"moveL errcode:{rtn}");
+
+        // 2) 默認控制字 44~47 → D242~D245
+        rtn = robot.SetweldWFSUdpNum(44);
+        Console.WriteLine($"SetweldWFSUdpNum(44): {rtn}");
+        rtn = robot.SetWeldArcLenUdpNum(45);
+        Console.WriteLine($"SetWeldArcLenUdpNum(45): {rtn}");
+        rtn = robot.SetWeldArcCtrlUdpNum(46);
+        Console.WriteLine($"SetWeldArcCtrlUdpNum(46): {rtn}");
+        rtn = robot.SetWeldSlotUdpNum(47);
+        Console.WriteLine($"SetWeldSlotUdpNum(47): {rtn}");
+        Thread.Sleep(3000);
+
+        rtn = robot.SetWeldWFS(1, 300.0);           // 送絲速度 300（double）
+        Console.WriteLine($"SetWeldWFS(300): {rtn}");
+        rtn = robot.SetWeldArcLen(1, 0);            // 弧長 0（500 為中值）
+        Console.WriteLine($"SetWeldArcLen(0): {rtn}");
+        rtn = robot.SetWeldArcCtrl(1, 25);          // 電弧控制 25（默認值）
+        Console.WriteLine($"SetWeldArcCtrl(25): {rtn}");
+        rtn = robot.SetWeldSlot(1, 1);              // 程序槽號 1
+        Console.WriteLine($"SetWeldSlot(1): {rtn}");
+        Console.WriteLine(">>> 請確認 PLC D242~D245 已更新為 300/0/25/1");
+        Thread.Sleep(3000);
+
+        rtn = robot.MoveL(j2, d2, 0, 0, 100, 100, 100, -1, 0, ex, 0, 0, zeroOff, 100, 0, 0, 10);
+        Console.WriteLine($"moveL errcode:{rtn}");
+
+        // 3) 自定義控制字改為 48~51 → D246~D249
+        rtn = robot.SetweldWFSUdpNum(48);
+        Console.WriteLine($"SetweldWFSUdpNum(48): {rtn}");
+        rtn = robot.SetWeldArcLenUdpNum(49);
+        Console.WriteLine($"SetWeldArcLenUdpNum(49): {rtn}");
+        rtn = robot.SetWeldArcCtrlUdpNum(50);
+        Console.WriteLine($"SetWeldArcCtrlUdpNum(50): {rtn}");
+        rtn = robot.SetWeldSlotUdpNum(51);
+        Console.WriteLine($"SetWeldSlotUdpNum(51): {rtn}");
+        Thread.Sleep(3000);
+        // 4) 連續10個循環寫入同一組控制字(48~51)：4個值每輪+1，間隔2秒，便於PLC觀察D246~D249
+        for (int i = 1; i <= 10; i++)
+        {
+            double wfs = 350.0 + i;
+            int arcLen = 10 + i;
+            int arcCtrl = 30 + i;
+            int slot = 1 + (i - 1) % 8;             // 槽號範圍 1~8，超出後回繞
+
+            rtn = robot.SetWeldWFS(1, wfs);
+            rtn = robot.SetWeldArcLen(1, arcLen);
+            rtn = robot.SetWeldArcCtrl(1, arcCtrl);
+            rtn = robot.SetWeldSlot(1, slot);
+
+            Console.WriteLine($">>> [{i}/10] D246~D249 應更新為 {wfs}/{arcLen}/{arcCtrl}/{slot}");
+            Thread.Sleep(500);
+        }
+
+        rtn = robot.MoveL(j1, d1, 0, 0, 100, 100, 100, -1, 0, ex, 0, 0, zeroOff, 100, 0, 0, 10);
+        Console.WriteLine($"moveL errcode:{rtn}");
+        // 5) 禁止焊接：擴展DO序號默認18，對應 D257 的 bit2
+        rtn = robot.SetWeldDisableExtDoNum(18);
+        Console.WriteLine($"SetWeldDisableExtDoNum(18): {rtn}");
+        rtn = robot.SetWeldDisable(1, 1);
+        Console.WriteLine($"SetWeldDisable(1): {rtn}");
+        Console.WriteLine(">>> 請確認 PLC D257.2 已置 1，5 秒後自動恢復為 0");
+        Thread.Sleep(1500);
+        rtn = robot.SetWeldDisable(1, 0);
+        Console.WriteLine($"SetWeldDisable(0): {rtn}");
+        rtn = robot.MoveL(j2, d2, 0, 0, 100, 100, 100, -1, 0, ex, 0, 0, zeroOff, 100, 0, 0, 10);
+        Console.WriteLine($"moveL errcode:{rtn}");
+    }
+
+獲取"協同狀態"
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 獲取"協同狀態"
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [out] synState 0-非協同；1-協同
+    * @return 錯誤碼
+    */
+    public int GetWeldSynState(int io_type, ref int synState)
+
+設置"送絲速度"UDP自定義狀態字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 設置"送絲速度"UDP自定義狀態字序號
+    * @param [in] udpNum UDP自定義狀態字序號，默認47
+    * @return 錯誤碼
+    */
+    public int SetWeldWfsFeedbackUdpNum(int udpNum)
+
+獲取"送絲速度"當前值
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    /**
+    * @brief 獲取"送絲速度"當前值
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [out] weldWfsFdbk 當前送絲速度
+    * @return 錯誤碼
+    */
+    public int GetWeldWfsFeedback(int io_type, ref double weldWfsFdbk)
+
+焊機反饋打印代碼示例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c#
+    :linenos:    
+
+    public void TestWeldFeedback()
+    {
+        int rtn;
+
+        rtn = robot.SetWeldType(0);                 // 0-電弧焊；1-激光焊
+        Console.WriteLine($"SetWeldType(電弧焊): {rtn}");
+        rtn = robot.SetWeldCompany(104);            // 104-米勒
+        Console.WriteLine($"SetWeldCompany(米勒): {rtn}");
+        rtn = robot.ExtDevLoadUDPDriver();          // 建立機器人 UDP 外設通信
+        Console.WriteLine($"ExtDevLoadUDPDriver: {rtn}");
+        rtn = robot.SetWeldSynStateExtDINum(0);  // 設置協同狀態的DI
+        Console.WriteLine($"SetWeldSynStateExtDINum: {rtn}");
+        rtn = robot.SetWeldWfsFeedbackUdpNum(47);  // 設置送絲速度反饋的UDP狀態字序號
+        Console.WriteLine($"SetWeldWfsFeedbackUdpNum(47): {rtn}");
+        Thread.Sleep(3000);
+        ROBOT_STATE_PKG pkg = new ROBOT_STATE_PKG();
+        int count = 10;
+        for (int i = 0; i < count; i++)
+        {
+            int stateRtn = robot.GetRobotRealTimeState(ref pkg);
+
+            double wfs = 0;
+            int wfsRtn = robot.GetWeldWfsFeedback(1, ref wfs);      // io_type=1 UDP
+
+            int synState = -1;
+            int synRtn = robot.GetWeldSynState(1, ref synState);    // io_type=1 UDP
+
+            int mainCode = 0;
+            int subCode = 0;
+            int errRtn = robot.GetRobotErrorCode(ref mainCode, ref subCode);
+
+            Console.WriteLine($"[{i}] 電壓={pkg.weldVoltage:F2}V 電流={pkg.weldCurrent:F2}A " +
+                $"送絲速度={wfs:F2}(rtn={wfsRtn}) 協同={synState}(rtn={synRtn}) " +
+                $"主故障={mainCode} 子故障={subCode}(rtn={errRtn}) 狀態rtn={stateRtn}");
+
+            Thread.Sleep(500);
+        }
     }

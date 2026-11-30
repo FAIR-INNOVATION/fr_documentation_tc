@@ -13,6 +13,19 @@
      - **日期**
      - **更新描述**
 
+   * - V4.0.2
+     - 2026-11-27
+     - | 1.新增GetDHCompenMode()獲取機器人DH補償模型接口；
+       | 2.新增GetDHAllParam()獲取機器人DH2.0參數接口，輸出d、a、alpha、beta、theta五組參數；
+       | 3.修改WeaveSetPara()設置擺動參數接口，增加weavePendulumLength搖槍擺長、weavePendulumAngle搖槍擺角參數，默認值0；未啟用搖槍擺動時仍按原14參數下發，兼容舊版控制器；
+       | 4.新增SetCartOffsetRT()設置運動實時偏移接口，通過8080指令幀（cmdID 1368）低延遲下發；
+       | 5.新增焊接參數設置接口SetWeldType()、SetWeldCompany()、SetWeldWFS()、SetWeldArcLen()、SetWeldArcCtrl()、SetWeldSlot()、SetWeldDisable()，以及UDP自定義控制字配置接口SetweldWFSUdpNum()、SetWeldArcLenUdpNum()、SetWeldArcCtrlUdpNum()、SetWeldSlotUdpNum()、SetWeldDisableExtDoNum()、SetWeldSynStateExtDINum()；
+       | 6.新增焊接狀態反饋接口GetWeldSynState()獲取協同狀態、GetWeldWfsFeedback()獲取實際送絲速度，以及狀態字配置接口SetWeldWfsFeedbackUdpNum()；
+       | 7.新增末端吸盤接口SetAxleSuckerFunc()、GetAxleSuckerFunc()、SetAxleSuckerCtrl()、SetAxleSuckerAct()、GetAxleSuckerState()、WaitAxleSuckerState()； 
+       | 8.修改SetAxleLuaEnableDeviceType()、GetAxleLuaEnableDeviceType()、GetAxleLuaEnableDevice()，新增末端吸盤設備使能項；
+       | 9.新增DH參數、搖槍擺動、實時偏移、焊機設置、焊機反饋、末端吸盤代碼示例；
+       | 10.修改DataPackageUpgrade()數據備份包上傳升級接口，新增isSafetyParamUpgrade是否升級安全配置參數、pwd安全密碼參數；默認false/null時仍按原無參數接口下發，兼容舊版控制器；
+
    * - V4.0.1
      - 2026-10-27
      - | 1.修改GetGripperMotionDone()獲取夾爪運動狀態介面註釋，401版本起末端協議與已適配設備夾爪運動狀態反饋定義統一，status 新增 3=運動完成檢測到物體掉落；

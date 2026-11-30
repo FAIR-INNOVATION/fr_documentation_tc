@@ -763,18 +763,21 @@ UDP發送指令幀
     if __name__ == "__main__":
         main()
 
-資料備份包上傳升級
+數據備份包上傳升級
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. csv-table:: 
     :stub-columns: 1
     :widths: 10 30
 
-    "原型", "``DataPackageUpgrade(self, filePath)``"
-    "描述", "資料備份包上傳升級"
+    "原型", "``DataPackageUpgrade(self, filePath, isSafetyParamUpgrade=0, pwd="")``"
+    "描述", "數據備份包上傳升級"
     "必選參數", "
-    - ``filePath``：上傳資料備份包檔案路徑；D://zUP/fr_user_data.tar.gz"
-    "預設參數", "無"
+    - ``filePath``：上傳數據備份包文件路徑；D://zUP/fr_user_data.tar.gz
+    - ``isSafetyParamUpgrade``：是否升級安全配置參數
+    - ``pwd``：安全密碼
+    "
+    "默認參數", "無"
     "返回值", "錯誤碼 成功-0  失敗- errcode"
 
 取得資料備份包升級進度百分比    
@@ -810,22 +813,41 @@ UDP發送指令幀
 .. code-block:: python
     :linenos:
 
+    from fairino import Robot
+    import time
+
     def test_data_package_upgrade(robot):
-    """Data package upgrade test"""
-    print("\n========== Data Package Upgrade Test ==========")
+        """Data package upgrade test with password"""
+        print("\n========== Data Package Upgrade Test ==========")
 
-    time.sleep(0.2)  # 200ms
-
-    # Data package upgrade
-    rtn = robot.DataPackageUpgrade("D://zUP/upgrade/FR5/fr_user_data.tar.gz")
-    print(f"robot DataPackageUpgrade rtn is {rtn}")
-
-    # Poll upgrade progress until 100%
-    upgradeProgress = 0
-    while upgradeProgress < 100:
-        rtn, upgradeProgress = robot.GetDataPackageUpgradeProgress()
-        print(f"robot data package upgrade progress : {upgradeProgress}")
         time.sleep(0.2)  # 200ms
+
+        # Data package upgrade with encryption enabled and password
+        rtn = robot.DataPackageUpgrade("D://zUP/fr_user_data.tar.gz", True, "12345678")
+        print(f"robot DataPackageUpgrade rtn is {rtn}")
+
+        # Poll upgrade progress until 100%
+        upgradeProgress = 0
+        while upgradeProgress < 100:
+            rtn, upgradeProgress = robot.GetDataPackageUpgradeProgress()
+            print(f"robot data package upgrade progress : {upgradeProgress}")
+            time.sleep(0.2)  # 200ms
+
+
+    def main():
+        # Establish connection with the robot controller
+        robot = Robot.RPC('192.168.58.2')
+        time.sleep(0.5)  # Wait for connection and data reception
+
+        # Run data package upgrade test
+        test_data_package_upgrade(robot)
+
+        # Close connection
+        robot.CloseRPC()
+
+
+    if __name__ == "__main__":
+        main()
         
 關節全參數升級並查詢關節全參數升級進度程式碼範例
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++

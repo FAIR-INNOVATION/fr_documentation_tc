@@ -157,30 +157,83 @@
     errno_t WeldingSetVoltage(int ioType, double voltage, int AOIndex, int blend);
 
 設置擺動參數
-+++++++++++++++++++++++++++++++++++++++++++++
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. code-block:: c++
     :linenos:
 
     /**
-     * @brief 設置擺動參數
-     * @param [in] weaveNum 擺焊參數配置編號
-     * @param [in] weaveType 擺動類型 0-平面三角波擺動；1-垂直L型三角波擺動；2-順時針圓形擺動；3-逆時針圓形擺動；4-平面正弦波擺動；5-垂直L型正弦波擺動；6-垂直三角波擺動；7-垂直正弦波擺動
-     * @param [in] weaveFrequency 擺動頻率(Hz)
-     * @param [in] weaveIncStayTime 等待模式 0-週期不包含等待時間；1-週期包含等待時間
-     * @param [in] weaveRange 擺動幅度(mm)
-     * @param [in] weaveLeftRange 垂直三角擺動左弦長度(mm)
-     * @param [in] weaveRightRange 垂直三角擺動右弦長度(mm)
-     * @param [in] additionalStayTime 垂直三角擺動垂三角點停留時間(mm)
-     * @param [in] weaveLeftStayTime 擺動左停留時間(ms)
-     * @param [in] weaveRightStayTime 擺動右停留時間(ms)
-     * @param [in] weaveCircleRadio 圓形擺動-回調比率(0-100%)
-     * @param [in] weaveStationary 擺動位置等待，0-等待時間內位置繼續移動；1-等待時間內位置靜止
-     * @param [in] weaveYawAngle 擺動方向方位角(繞擺動Z軸旋轉)，單位°
-     * @param [in] weaveRotAngle 擺動方向側傾角(繞擺動X軸偏轉)，單位°
-     * @return 錯誤碼
-     */
-      errno_t WeaveSetPara(int weaveNum, int weaveType, double weaveFrequency, int weaveIncStayTime, double weaveRange, double weaveLeftRange, double weaveRightRange, int additionalStayTime, int weaveLeftStayTime, int weaveRightStayTime, int weaveCircleRadio, int weaveStationary, double weaveYawAngle, double weaveRotAngle = 0);
+    * @brief 設置擺動參數
+    * @param [in] weaveNum 擺焊參數配置編號[0-7]
+    * @param [in] weaveType 擺動類型 0-三角波擺動(LIN/ARC/Circle)；1-垂直L型三角波擺動(LIN/ARC/Circle)；2-圓形擺動-順時針(LIN)；3-圓形擺動-逆時針(LIN)；4-正弦波擺動(LIN/ARC/Circle)；5-垂直L型正弦波擺動(LIN/ARC/Circle)；6-立焊三角擺動[0-9]
+    * @param [in] weaveFrequency 擺動頻率(Hz)[>0]
+    * @param [in] weaveIncStayTime 擺動等待時間 0-週期不包含等待時間；1-週期包含等待時間[0-1]
+    * @param [in] weaveRange 擺動幅度(mm)[>0]
+    * @param [in] weaveLeftRange 垂直三角擺動左側邊長度(mm)[>=0]
+    * @param [in] weaveRightRange 垂直三角擺動右側邊長度(mm)[>=]
+    * @param [in] additionalStayTime 垂直三角擺動零點停留時間(mm)[>=0]
+    * @param [in] weaveLeftStayTime 擺動左停留時間(ms)[>=0]
+    * @param [in] weaveRightStayTime 擺動右停留時間(ms)[>=0]
+    * @param [in] weaveCircleRadio 圓形擺動-回調比例(0-100%)
+    * @param [in] weaveStationary 擺動位置等待，0-等待時間內位置繼續移動；1-等待時間內位置靜止[0-1]
+    * @param [in] weaveYawAngle 擺動方向方位角(繞擺動Z軸旋轉)，單位°[-180-180]
+    * @param [in] weaveRotAngle 擺動方向側傾角(繞擺動X軸偏轉)，單位°[-180-180]
+    * @param [in] weavePendulumLength 搖槍擺動的擺長，單位mm 
+    * @param [in] weavePendulumAngle 搖槍擺動的擺角，單位°
+    * @return 錯誤碼
+    */
+    errno_t WeaveSetPara(int weaveNum, int weaveType, double weaveFrequency, int weaveIncStayTime, double weaveRange, double weaveLeftRange, double weaveRightRange, int additionalStayTime, int weaveLeftStayTime,  int weaveRightStayTime, int weaveCircleRadio, int weaveStationary, double weaveYawAngle,  double weaveRotAngle = 0, double weavePendulumLength = 0, double weavePendulumAngle = 0);
+
+搖槍擺動參數設置代碼示例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: c++
+    :linenos:
+
+    int TestWeaveWithSwing()
+    {
+        ROBOT_STATE_PKG pkg = {};
+        FRRobot robot;
+        robot.LoggerInit();
+        robot.SetLoggerLevel(1);
+        robot.SetReConnectParam(true, 30000, 500);
+        int rtn = robot.RPC("192.168.58.2");
+        if (rtn != 0)
+        {
+            return -1;
+        }
+        JointPos j1(-72.561, -38.933, 92.047, -143.101, -90.000, 17.439);
+        JointPos j2(-100.211, -44.358, 105.565, -151.192, -90.007, -10.211);
+        DescPose desc_pos1(-300.008, 599.999, -199.999, -0.013, -0.004, 0.000);
+        DescPose desc_pos2(-0.004, 599.977, -200.038, -0.017, -0.004, 0.000);
+        DescPose offset_pos(0, 0, 0, 0, 0, 0);
+        ExaxisPos epos(0, 0, 0, 0);
+        int tool = 1;
+        int user = 0;
+        float vel = 100.0;
+        float acc = 100.0;
+        float ovl = 100.0;
+        float oacc = 100.0;
+        float blendT = -1.0;
+        float blendR = -1.0;
+        uint8_t flag = 0;
+        uint8_t search = 0;
+        int blendMode = 0;
+        int velAccMode = 0;
+        robot.SetSpeed(5);
+        rtn = robot.WeaveSetPara(0, 10, 1.000000, 0, 2.000000, 0.000000, 0.000000, 0, 50, 80, 0, 1, 0.000000, 0.000000, 20, 15);
+        cout << "rtn is: " << rtn << endl;
+        rtn = robot.MoveJ(&j1, &desc_pos1, tool, user, vel, acc, ovl, &epos, blendT, flag, &offset_pos);
+        printf("movej errcode:%d\n", rtn);
+        robot.WeaveStart(0);
+        rtn = robot.MoveL(&j2, &desc_pos2, tool, user, vel, acc, ovl, blendR, blendMode, &epos, search, flag, &offset_pos, oacc, velAccMode);
+        printf("movel errcode:%d\n", rtn);
+        robot.WeaveEnd(0);
+        robot.Sleep(1000);
+        robot.CloseRPC();
+        robot.Sleep(1000);
+        return 0;
+    }
 
 設置焊接參數代碼示例
 ++++++++++++++++++++++++++++++++++++++++++++++++
@@ -2200,3 +2253,439 @@
     std::cout << " 擺動調速與實時偏移測試 完成" << std::endl;
     std::cout << "============================================================" << std::endl;
     }
+
+設置運動實時偏移
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置運動實時偏移
+    * @param [in] mode 擺動坐標系；0-工件坐標系；1-基坐標系；2-工具坐標系；3-擺動坐標系
+    * @param [in] offset 實時偏移量[mm，°]
+    * @return 錯誤碼
+    */
+    errno_t SetCartOffsetRT(int mode, DescPose offset);
+
+設置運動實時偏移代碼示例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    void cartOffsetPos(FRRobot* pRobot)
+    {
+        double inputVal = 0.0;
+        while (true)
+        {
+            std::cout << "Please input offset y value: ";
+            if (std::cin >> inputVal)
+            {
+                DescPose offsetPos = {};
+                offsetPos.tran.y = inputVal;
+                pRobot->SetCartOffsetRT(1, offsetPos);
+            }
+            else
+            {
+                // 輸入錯誤，清空cin狀態
+                std::cin.clear();
+                std::cin.ignore();
+                std::cout << "Invalid number!" << std::endl;
+            }
+        }
+    }
+    int TestSetCartOffsetRT()
+    {
+        ROBOT_STATE_PKG pkg = {};
+        FRRobot robot;
+        robot.LoggerInit();
+        robot.SetLoggerLevel(1);
+        robot.SetReConnectParam(true, 30000, 500);
+        int rtn = robot.RPC("192.168.58.2");
+        if (rtn != 0)
+        {
+            return -1;
+        }
+        std::thread th(cartOffsetPos, &robot);
+        JointPos j1(-72.561, -38.933, 92.047, -143.101, -90.000, 17.439);
+        JointPos j2(-100.211, -44.358, 105.565, -151.192, -90.007, -10.211);
+        DescPose d1(-300.008, 599.999, -199.999, -0.013, -0.004, 0.000);
+        DescPose d2(-0.004, 599.977, -200.038, -0.017, -0.004, 0.000);
+        ExaxisPos ex(0.0, 0.0, 0.0, 0.0);
+        DescPose zeroOff(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        while (true)
+        {
+            rtn = robot.MoveL(&j1, &d1, 1, 0, 100, 100, 100, -1, 0, &ex, 0, 0, &zeroOff, 100, 0, 0, 10);
+            rtn = robot.MoveL(&j2, &d2, 1, 0, 100, 100, 100, -1, 0, &ex, 0, 0, &zeroOff, 100, 0, 0, 10);
+        }
+        robot.CloseRPC();
+        robot.Sleep(1000);
+        return 0;
+    }
+
+設置焊接類型
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置焊接類型
+    * @param [in] type 0-電弧焊；1-激光焊
+    * @return 錯誤碼
+    */
+    errno_t SetWeldType(int type);
+
+設置焊機廠商
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置焊機廠商
+    * @param [in] value 101-麥格米特；102-OTC；103-松下；104-米勒；1001-everlast激光焊
+    * @return 錯誤碼
+    */
+    errno_t SetWeldCompany(int value);
+
+設置送絲速度
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置送絲速度
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [in] status 送絲速度值
+    * @return 錯誤碼
+    */
+    errno_t SetWeldWFS(int io_type, double status);
+
+設置焊接弧長
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+    
+    /**
+    * @brief 設置焊接弧長
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [in] status 弧長
+    * @return 錯誤碼
+    */
+    errno_t SetWeldArcLen(int io_type, int status);
+
+設置電弧控制值
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置電弧控制值
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [in] status 電弧控制值
+    * @return 錯誤碼
+    */
+    errno_t SetWeldArcCtrl(int io_type, int status);
+
+設置程序槽號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置程序槽號
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [in] status 程序槽號值
+    * @return 錯誤碼
+    */
+    errno_t SetWeldSlot(int io_type, int status);
+
+設置"禁止焊接"DO
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置"禁止焊接"DO
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [in] status 0-關閉"禁止焊接"；1-開啟"禁止焊接"
+    * @return 錯誤碼
+    */
+    errno_t SetWeldDisable(int io_type, int status);
+
+設置送絲速度UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置送絲速度UDP自定義控制字序號
+    * @param [in] udpNum UDP自定義控制字序號，默認44
+    * @return 錯誤碼
+    */
+    errno_t SetweldWFSUdpNum(int udpNum);
+
+設置弧長UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置弧長UDP自定義控制字序號
+    * @param [in] udpNum UDP自定義控制字序號，默認45
+    * @return 錯誤碼
+    */
+    errno_t SetWeldArcLenUdpNum(int udpNum);
+
+設置電弧控制UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置電弧控制UDP自定義控制字序號
+    * @param [in] udpNum UDP自定義控制字序號，默認46
+    * @return 錯誤碼
+    */
+    errno_t SetWeldArcCtrlUdpNum(int udpNum);
+
+設置程序槽號UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置程序槽號UDP自定義控制字序號
+    * @param [in] udpNum UDP自定義控制字序號，默認47
+    * @return 錯誤碼
+    */
+    errno_t SetWeldSlotUdpNum(int udpNum);
+
+設置"禁止焊接"UDP擴展DO序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置"禁止焊接"UDP擴展DO序號
+    * @param [in] DONum UDP擴展DO序號，默認18
+    * @return 錯誤碼
+    */
+    errno_t SetWeldDisableExtDoNum(int DONum);
+
+設置"協同狀態"UDP擴展DI序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置"協同狀態"UDP擴展DI序號
+    * @param [in] DINum UDP擴展DI序號，默認-1不啟用
+    * @return 錯誤碼
+    */
+    errno_t SetWeldSynStateExtDINum(int DINum);
+
+焊機設置代碼示例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    int TestWeldSetParam()
+    {
+        ROBOT_STATE_PKG pkg = {};
+        FRRobot robot;
+        robot.LoggerInit();
+        robot.SetLoggerLevel(1);
+        robot.SetReConnectParam(true, 300000, 500);
+        robot.AddRobotRealtimeState(RobotState::WeldVoltage);
+        robot.AddRobotRealtimeState(RobotState::WeldCurrent);
+        int rtn = robot.RPC("192.168.58.2");
+        if (rtn != 0)
+        {
+            return -1;
+        }
+        JointPos j1(-115.844, -49.503, 92.747, -133.077, -89.998, -25.868);
+        JointPos j2(-149.585, -45.684, 82.489, -126.665, -90.092, -59.608);
+        DescPose d1(198.357, 643.556, 103.910, 179.851, 0.075, 0.023);
+        DescPose d2(565.183, 449.906, 118.825, 179.849, 0.074, 0.023);
+        ExaxisPos ex(0.0f, 0.0f, 0.0f, 0.0f);
+        DescPose zeroOff(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        // 1) 選擇電弧焊、米勒焊機；之後 io_type=1 即按 UDP 鏈路下發
+        rtn = robot.SetWeldType(0);                 // 0-電弧焊；1-激光焊
+        printf("SetWeldType(電弧焊): %d\n", rtn);
+        rtn = robot.SetWeldCompany(104);            // 104-米勒
+        printf("SetWeldCompany(米勒): %d\n", rtn);
+        rtn = robot.ExtDevLoadUDPDriver();          // 建立機器人 UDP 外設通信
+        printf("ExtDevLoadUDPDriver: %d\n", rtn);
+        robot.Sleep(2000);
+        rtn = robot.MoveL(&j1, &d1, 0, 0, 100, 100, 100, -1, 0, &ex, 0, 0, &zeroOff, 100, 0, 0, 10);
+        printf("moveL errcode:%d\n", rtn);
+        // 2) 默認控制字 44~47 → D242~D245
+        rtn = robot.SetweldWFSUdpNum(44);
+        printf("SetweldWFSUdpNum(44): %d\n", rtn);
+        rtn = robot.SetWeldArcLenUdpNum(45);
+        printf("SetWeldArcLenUdpNum(45): %d\n", rtn);
+        rtn = robot.SetWeldArcCtrlUdpNum(46);
+        printf("SetWeldArcCtrlUdpNum(46): %d\n", rtn);
+        rtn = robot.SetWeldSlotUdpNum(47);
+        printf("SetWeldSlotUdpNum(47): %d\n", rtn);
+        robot.Sleep(3000);
+        rtn = robot.SetWeldWFS(1, 300.0);           // 送絲速度 300（double）
+        printf("SetWeldWFS(300): %d\n", rtn);
+        rtn = robot.SetWeldArcLen(1, 0);            // 弧長 0（500 為中值）
+        printf("SetWeldArcLen(0): %d\n", rtn);
+        rtn = robot.SetWeldArcCtrl(1, 25);          // 電弧控制 25（默認值）
+        printf("SetWeldArcCtrl(25): %d\n", rtn);
+        rtn = robot.SetWeldSlot(1, 1);              // 程序槽號 1
+        printf("SetWeldSlot(1): %d\n", rtn);
+        printf(">>> 請確認 PLC D242~D245 已更新為 300/0/25/1\n");
+        robot.Sleep(3000);
+        rtn = robot.MoveL(&j2, &d2, 0, 0, 100, 100, 100, -1, 0, &ex, 0, 0, &zeroOff, 100, 0, 0, 10);
+        printf("moveL errcode:%d\n", rtn);
+        // 3) 自定義控制字改為 48~51 → D246~D249
+        rtn = robot.SetweldWFSUdpNum(48);
+        printf("SetweldWFSUdpNum(48): %d\n", rtn);
+        rtn = robot.SetWeldArcLenUdpNum(49);
+        printf("SetWeldArcLenUdpNum(49): %d\n", rtn);
+        rtn = robot.SetWeldArcCtrlUdpNum(50);
+        printf("SetWeldArcCtrlUdpNum(50): %d\n", rtn);
+        rtn = robot.SetWeldSlotUdpNum(51);
+        printf("SetWeldSlotUdpNum(51): %d\n", rtn);
+        robot.Sleep(3000);
+        // 4) 連續10個循環寫入同一組控制字(48~51)：4個值每輪+1，間隔2秒，便於PLC觀察D246~D249
+        for (int i = 1; i <= 10; i++)
+        {
+            double wfs = 350.0 + i;
+            int arcLen = 10 + i;
+            int arcCtrl = 30 + i;
+            int slot = 1 + (i - 1) % 8;             // 槽號範圍 1~8，超出後回繞
+            rtn = robot.SetWeldWFS(1, wfs);
+            rtn = robot.SetWeldArcLen(1, arcLen);
+            rtn = robot.SetWeldArcCtrl(1, arcCtrl);
+            rtn = robot.SetWeldSlot(1, slot);
+            printf(">>> [%d/10] D246~D249 應更新為 %.2f/%d/%d/%d\n", i, wfs, arcLen, arcCtrl, slot);
+            robot.Sleep(500);
+        }
+        rtn = robot.MoveL(&j1, &d1, 0, 0, 100, 100, 100, -1, 0, &ex, 0, 0, &zeroOff, 100, 0, 0, 10);
+        printf("moveL errcode:%d\n", rtn);
+        // 5) 禁止焊接：擴展DO序號默認18，對應 D257 的 bit2
+        rtn = robot.SetWeldDisableExtDoNum(18);
+        printf("SetWeldDisableExtDoNum(18): %d\n", rtn);
+        rtn = robot.SetWeldDisable(1, 1);
+        printf("SetWeldDisable(1): %d\n", rtn);
+        printf(">>> 請確認 PLC D257.2 已置 1，5 秒後自動恢復為 0\n");
+        robot.Sleep(1500);
+        rtn = robot.SetWeldDisable(1, 0);
+        printf("SetWeldDisable(0): %d\n", rtn);
+        rtn = robot.MoveL(&j2, &d2, 0, 0, 100, 100, 100, -1, 0, &ex, 0, 0, &zeroOff, 100, 0, 0, 10);
+        printf("moveL errcode:%d\n", rtn);
+        robot.Sleep(1000);
+        robot.CloseRPC();
+        robot.Sleep(1000);
+    }
+
+獲取"協同狀態"
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 獲取"協同狀態"
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [out] synState 0-非協同；1-協同
+    * @return 錯誤碼
+    */
+    errno_t GetWeldSynState(int io_type, int& synState);
+
+設置"送絲速度"UDP自定義狀態字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置"送絲速度"UDP自定義狀態字序號
+    * @param [in] udpNum UDP自定義狀態字序號，默認47
+    * @return 錯誤碼
+    */
+    errno_t SetWeldWfsFeedbackUdpNum(int udpNum);
+
+獲取"送絲速度"當前值
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 獲取"送絲速度"當前值
+    * @param [in] io_type 0-IO；1-UDP；2-modbusTCP
+    * @param [out] weldWfsFdbk 當前送絲速度
+    * @return 錯誤碼
+    */
+    errno_t GetWeldWfsFeedback(int io_type, double& weldWfsFdbk);
+
+焊機反饋打印代碼示例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    int TestWeldFeedback()
+    {
+        ROBOT_STATE_PKG pkg = {};
+        FRRobot robot;
+        robot.LoggerInit();
+        robot.SetLoggerLevel(1);
+        robot.SetReConnectParam(true, 300000, 500);
+        robot.AddRobotRealtimeState(RobotState::WeldVoltage);
+        robot.AddRobotRealtimeState(RobotState::WeldCurrent);
+        int rtn = robot.RPC("192.168.58.2");
+        if (rtn != 0)
+        {
+            return -1;
+        }
+        rtn = robot.SetWeldType(0);                 // 0-電弧焊；1-激光焊
+        printf("SetWeldType(電弧焊): %d\n", rtn);
+        rtn = robot.SetWeldCompany(104);            // 104-米勒
+        printf("SetWeldCompany(米勒): %d\n", rtn);
+        rtn = robot.ExtDevLoadUDPDriver();          // 建立機器人 UDP 外設通信
+        printf("ExtDevLoadUDPDriver: %d\n", rtn);
+        rtn = robot.SetWeldSynStateExtDINum(0);     // 設置協同狀態的DI
+        printf("SetWeldSynStateExtDINum: %d\n", rtn);
+        rtn = robot.SetWeldWfsFeedbackUdpNum(47);   // 設置送絲速度反饋的UDP狀態字序號
+        printf("SetWeldWfsFeedbackUdpNum(47): %d\n", rtn);
+        robot.Sleep(3000);
+        int count = 1800;
+        for (int i = 0; i < count; i++)
+        {
+            int stateRtn = robot.GetRobotRealTimeState(&pkg);
+            double wfs = 0.0;
+            int wfsRtn = robot.GetWeldWfsFeedback(1, wfs);      // io_type=1 UDP
+            int synState = -1;
+            int synRtn = robot.GetWeldSynState(1, synState);    // io_type=1 UDP
+            int mainCode = 0;
+            int subCode = 0;
+            int errRtn = robot.GetRobotErrorCode(&mainCode, &subCode);
+            printf("[%d] 電壓=%.2fV 電流=%.2fA 送絲速度=%.2f(rtn=%d) 協同=%d(rtn=%d) 主故障=%d 子故障=%d(rtn=%d) 狀態rtn=%d\n",
+                i, pkg.weldVoltage, pkg.weldCurrent, wfs, wfsRtn, synState, synRtn, mainCode, subCode, errRtn, stateRtn);
+            robot.Sleep(500);
+        }
+        robot.Sleep(1000);
+        robot.CloseRPC();
+        robot.Sleep(1000);
+    }    

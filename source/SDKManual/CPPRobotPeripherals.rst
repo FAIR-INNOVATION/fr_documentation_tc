@@ -979,55 +979,56 @@
     errno_t GetAxleLuaEnableStatus(int status[]);
 
 設置末端LUA末端設備啟用類型
-++++++++++++++++++++++++++++++++++
-.. versionadded:: C++SDK-v2.1.5.0
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. code-block:: c++
     :linenos:
 
     /**
     * @brief 設置末端LUA末端設備啟用類型
-    * @param forceSensorEnable 力感測器啟用狀態，0-不啟用；1-啟用
+    * @param forceSensorEnable 力傳感器啟用狀態，0-不啟用；1-啟用
     * @param gripperEnable 夾爪啟用狀態，0-不啟用；1-啟用
     * @param IOEnable IO設備啟用狀態，0-不啟用；1-啟用
     * @param dexhandEnable 靈巧手啟用狀態，0-不啟用；1-啟用
+    * @param suckerEnable 末端吸盤設備啟用狀態，0-不啟用；1-啟用；
+    * 默認-1：不傳或傳-1時按原四參數下發，兼容未升級控制器
     * @return  錯誤碼
     */
-    errno_t SetAxleLuaEnableDeviceType(int forceSensorEnable, int gripperEnable, int IOEnable, int dexhandEnable);
+    errno_t SetAxleLuaEnableDeviceType(int forceSensorEnable, int gripperEnable, int IOEnable, int dexhandEnable, int suckerEnable = -1);
 
-設置末端LUA末端設備啟用類型
-++++++++++++++++++++++++++++++++++
-.. versionadded:: C++SDK-v2.1.5.0
+獲取末端LUA末端設備啟用類型
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. code-block:: c++
     :linenos:
         
     /**
-    * @brief 獲取末端LUA末端設備啟用類型
-    * @param enable enable[0]:forceSensorEnable 力感測器啟用狀態，0-不啟用；1-啟用
-    * @param enable enable[1]:gripperEnable 夾爪啟用狀態，0-不啟用；1-啟用
-    * @param enable enable[2]:IOEnable IO設備啟用狀態，0-不啟用；1-啟用
-    * @param enable enable[3]:dexhandEnable 靈巧手啟用狀態，0-不啟用；1-啟用
+    * @brief 獲取末端LUA末端設備啟用類型（含末端吸盤）
+    * @param [out] forceSensorEnable 力傳感器啟用狀態，0-不啟用；1-啟用
+    * @param [out] gripperEnable 夾爪啟用狀態，0-不啟用；1-啟用
+    * @param [out] IOEnable IO設備啟用狀態，0-不啟用；1-啟用
+    * @param [out] dexhandEnable 靈巧手設備啟用狀態，0-不啟用；1-啟用
+    * @param [out] suckerEnable 末端吸盤設備啟用狀態，0-不啟用；1-啟用
     * @return 錯誤碼
     */
-    errno_t GetAxleLuaEnableDeviceType(int* forceSensorEnable, int* gripperEnable, int* IOEnable, int* dexhandEnable);
+    errno_t GetAxleLuaEnableDeviceType(int& forceSensorEnable, int& gripperEnable, int& IOEnable, int& dexhandEnable, int& suckerEnable);
 
 獲取當前配置的末端設備
-++++++++++++++++++++++++++++++++++
-.. versionadded:: C++SDK-v2.1.5.0
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 .. code-block:: c++
     :linenos:
 
     /**
-    * @brief 獲取當前配置的末端設備
-    * @param [out] forceSensorEnable 力感測器啟用設備編號 0-未啟用；1-啟用
+    * @brief 獲取當前配置的末端設備（含末端吸盤）
+    * @param [out] forceSensorEnable 力傳感器啟用設備編號 0-未啟用；1-啟用
     * @param [out] gripperEnable 夾爪啟用設備編號，0-不啟用；1-啟用
     * @param [out] IODeviceEnable IO設備啟用設備編號，0-不啟用；1-啟用
     * @param [out] decHandEnable 靈巧手啟用設備編號，0-不啟用；1-啟用
+    * @param [out] suckerEnable 末端吸盤啟用設備編號，0-不啟用；1-啟用（逗號串第40~47項）
     * @return 錯誤碼
     */
-    errno_t GetAxleLuaEnableDevice(int forceSensorEnable[], int gripperEnable[], int IODeviceEnable[], int decHandEnable[]);
+    errno_t GetAxleLuaEnableDevice(std::vector<int>& forceSensorEnable, std::vector<int>& gripperEnable, std::vector<int>& IODeviceEnable, std::vector<int>& decHandEnable, std::vector<int>& suckerEnable);
 
 設置啟用夾爪動作控制功能
 ++++++++++++++++++++++++++++++++++
@@ -2537,4 +2538,228 @@ SmartTool按鈕代碼示例
     }
     printf("測試完成（功能開關設置/讀取 + 激活 + 10次往復運動）。");
     return 0;
-    }        
+    }       
+
+設置啟用末端吸盤動作控制功能碼
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置啟用末端吸盤動作控制功能碼
+    * @param [in] id 站號
+    * @param [in] func 功能碼數組，長度16，下標0~15對應Bit0~Bit15：
+    * 0-吸盤初始化；1-設置通道一最大真空度；2-設置通道一最小真空度；
+    * 3-設置通道二最大真空度；4-設置通道二最小真空度；5-讀通道一狀態；6-讀通道二狀態；
+    * 7-讀初始化狀態；8-讀故障碼；9-讀通道一實際真空度；10-讀通道二實際真空度；
+    * 11-通道一控制使能；12-通道二控制使能；
+    * 每項 0-不啟用；1-啟用
+    * @return 錯誤碼
+    */
+    errno_t SetAxleSuckerFunc(int id, const std::vector<int>& func);
+
+獲取末端吸盤動作控制功能碼
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 獲取末端吸盤動作控制功能碼
+    * @param [in] id 站號
+    * @param [out] func 功能碼數組，長度16，下標0~15對應Bit0~Bit15，含義同 SetAxleSuckerFunc
+    * @return 錯誤碼
+    */
+    errno_t GetAxleSuckerFunc(int id, std::vector<int>& func);
+
+設置末端吸盤控制參數
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 設置末端吸盤控制參數
+    * @param [in] id 站號
+    * @param [in] channel 通道使能，長度4：channel[0]=1-使能，0-不使能（下標0-3對應通道1-通道4）
+    * @param [in] minPress 最小真空度，長度4
+    * @param [in] maxPress 最大真空度（吸盤錯誤碼），長度4
+    * @param [in] time 超時時間(ms)
+    * @return 錯誤碼
+    */
+    errno_t SetAxleSuckerCtrl(int id, const std::vector<int>& channel, const std::vector<int>& minPress, const std::vector<int>& maxPress, int time);
+
+激活/復位吸盤
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 激活/復位吸盤
+    * @param [in] id 站號
+    * @param [in] act 1-激活；0-復位
+    * @return 錯誤碼
+    */
+    errno_t SetAxleSuckerAct(int id, int act);
+
+獲取末端吸盤狀態
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 獲取末端吸盤狀態
+    * @param [in] channel 吸盤通道；0-3（對應通道1-通道4）
+    * @param [out] enable 激活狀態
+    * @param [out] done 吸附完成狀態
+    * @param [out] vacuumValue 真空度
+    * @param [out] error 吸盤錯誤碼
+    * @return 錯誤碼
+    */
+    errno_t GetAxleSuckerState(int channel, int& enable, int& done, int& vacuumValue, int& error);
+
+等待末端吸盤吸附完成信號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    /**
+    * @brief 等待末端吸盤吸附完成信號
+    * @param [in] channel 吸盤通道；0-3（對應通道1-通道4）
+    * @param [in] timeout 超時時間(ms)，-1 表示永遠等待
+    * @param [in] state 狀態：0-未吸附物體；1-吸附物體；2-物體脫落
+    * @param [in] strategy 超時策略：0-報錯停止；1-繼續運行
+    * @return 錯誤碼
+    */
+    errno_t WaitAxleSuckerState(int channel, int timeout, int state, int strategy);
+
+末端吸盤接口代碼示例
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+    
+.. code-block:: c++
+    :linenos:
+
+    void TestAxleSucker()
+    {
+        ROBOT_STATE_PKG pkg = {};
+        FRRobot robot;
+        robot.LoggerInit();
+        robot.SetLoggerLevel(1);
+        robot.SetReConnectParam(true, 30000, 500);
+        int rtn = robot.RPC("192.168.57.2");
+        if (rtn != 0)
+        {
+            return;
+        }
+        JointPos j1(168.610, -49.414, 19.171, -59.520, -90.466, -9.516);
+        JointPos j2(168.610, -53.606, 31.351, -67.508, -90.466, -9.516);
+        DescPose d1(725.139, -42.866, 573.293, 179.690, -0.420, -91.872);
+        DescPose d2(725.147, -42.866, 543.279, 179.689, -0.421, -91.872);
+        ExaxisPos ex(0.0f, 0.0f, 0.0f, 0.0f);
+        DescPose zeroOff(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+        int id = 1;                                 // 站號
+        // 末端設備使能：使能末端吸盤，並回讀確認（不傳吸盤參數時仍按原四參數下發）
+        int forceEn = 0;
+        int gripEn = 0;
+        int ioEn = 0;
+        int dexEn = 0;
+        int suckEn = 0;
+        rtn = robot.GetAxleLuaEnableDeviceType(forceEn, gripEn, ioEn, dexEn, suckEn);
+        std::cout << "GetAxleLuaEnableDeviceType rtn=" << rtn
+            << ", force=" << forceEn
+            << ", gripper=" << gripEn
+            << ", io=" << ioEn
+            << ", dexhand=" << dexEn
+            << ", sucker=" << suckEn << std::endl;
+        rtn = robot.SetAxleLuaEnableDeviceType(forceEn, gripEn, ioEn, dexEn, 1);
+        std::cout << "SetAxleLuaEnableDeviceType(sucker=1): " << rtn << std::endl;
+        rtn = robot.GetAxleLuaEnableDeviceType(forceEn, gripEn, ioEn, dexEn, suckEn);
+        std::cout << "GetAxleLuaEnableDeviceType(after set) rtn=" << rtn
+            << ", sucker=" << suckEn << std::endl;
+        std::vector<int> forceArr(8, 0);
+        std::vector<int> gripperArr(8, 0);
+        std::vector<int> ioArr(8, 0);
+        std::vector<int> dexArr(8, 0);
+        std::vector<int> suckArr(8, 0);
+        rtn = robot.GetAxleLuaEnableDevice(forceArr, gripperArr, ioArr, dexArr, suckArr);
+        std::cout << "GetAxleLuaEnableDevice rtn=" << rtn << ", sucker=[";
+        for (size_t i = 0; i < suckArr.size(); i++)
+        {
+            if (i > 0) std::cout << ",";
+            std::cout << suckArr[i];
+        }
+        std::cout << "]" << std::endl;
+        // 功能碼數組 func[0]~func[12] 對應 Bit0~Bit12，全部啟用
+        // 其中 func[11]=Bit11-通道一控制使能，func[12]=Bit12-通道二控制使能
+        std::vector<int> suckerFunc(16, 0);
+        for (int i = 0; i <= 12; i++)
+        {
+            suckerFunc[i] = 1;
+        }
+        rtn = robot.SetAxleSuckerFunc(id, suckerFunc);
+        std::cout << "SetAxleSuckerFunc: " << rtn << std::endl;
+        // 讀回16項功能碼：func[11]/func[12] 為通道一/通道二控制使能
+        std::vector<int> funcValue(16, 0);
+        rtn = robot.GetAxleSuckerFunc(id, funcValue);
+        std::cout << "GetAxleSuckerFunc rtn=" << rtn << ", value=[";
+        for (size_t i = 0; i < funcValue.size(); i++)
+        {
+            if (i > 0) std::cout << ",";
+            std::cout << funcValue[i];
+        }
+        std::cout << "]" << std::endl;
+        rtn = robot.SetAxleSuckerAct(id, 0);        // 0-復位
+        std::cout << "SetAxleSuckerAct(0): " << rtn << std::endl;
+        rtn = robot.SetAxleSuckerAct(id, 1);        // 1-激活
+        std::cout << "SetAxleSuckerAct(1): " << rtn << std::endl;
+        std::this_thread::sleep_for(std::chrono::milliseconds(2000));
+        rtn = robot.MoveL(&j2, &d2, 0, 0, 100, 100, 100, -1, 0, &ex, 0, 0, &zeroOff, 100, 0, 0, 10);
+        std::cout << "moveL errcode:" << rtn << std::endl;
+        std::vector<int> channel = { 1, 1, 0, 0 };               // 1-使能；0-不使能
+        std::vector<int> minPress = { 60, 60, 0, 0 };            // 最小真空度
+        std::vector<int> maxPress = { 70, 70, 0, 0 };            // 最大真空度
+        rtn = robot.SetAxleSuckerCtrl(id, channel, minPress, maxPress, 6000);
+        std::cout << "SetAxleSuckerCtrl: " << rtn << std::endl;
+        // 等待通道1(channel=0)吸附物體：
+        rtn = robot.WaitAxleSuckerState(0, 6000, 1, 0);
+        // 等待通道2(channel=1)吸附物體：
+        rtn = robot.WaitAxleSuckerState(1, 6000, 1, 0);
+        std::cout << "WaitAxleSuckerState: " << rtn << std::endl;
+        int count = 10;
+        for (int i = 0; i < count; i++)
+        {
+            // channel 0~3 依次對應通道1~通道4，這裡打印前兩個通道的數據
+            for (int ch = 0; ch < 2; ch++)
+            {
+                int enable = 0;
+                int done = 0;
+                int vacuumValue = 0;
+                int error = 0;
+                rtn = robot.GetAxleSuckerState(ch, enable, done, vacuumValue, error);
+                std::cout << "[" << i + 1 << "/" << count << "] 通道" << ch + 1 << "(channel=" << ch << ")"
+                    << " rtn=" << rtn
+                    << ", enable=" << enable
+                    << ", done=" << done
+                    << ", vacuumValue=" << vacuumValue
+                    << ", error=" << error << std::endl;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        }
+        rtn = robot.MoveL(&j1, &d1, 0, 0, 100, 100, 100, -1, 0, &ex, 0, 0, &zeroOff, 100, 0, 0, 10);
+        std::cout << "moveL errcode:" << rtn << std::endl;
+        // 等待結束後關閉通道：channel 原值為 {1,1,0,0}(使能)，必須重新賦值為全關
+        channel = { 0, 0, 0, 0 };
+        rtn = robot.SetAxleSuckerCtrl(id, channel, minPress, maxPress, 8000);
+        std::cout << "SetAxleSuckerCtrl(等待後關閉通道): " << rtn << std::endl;
+        // 等待通道1(channel=0)釋放物體：
+        rtn = robot.WaitAxleSuckerState(0, 6000, 0, 0);
+        // 等待通道2(channel=1)釋放物體：
+        rtn = robot.WaitAxleSuckerState(1, 6000, 0, 0);
+        std::cout << "WaitAxleSuckerState: " << rtn << std::endl;
+        robot.CloseRPC();
+        robot.Sleep(1000);
+    }     

@@ -27,6 +27,8 @@
     \ `Protugues <https://fairino-doc-pt.readthedocs.io/latest/>`__\ 
         
     \ `Polski <https://fairino-doc-pl.readthedocs.io/latest/>`__\ 
+        
+    \ `Español <https://fairino-doc-es.readthedocs.io/latest/>`__\ 
 
 .. toctree::
    :maxdepth: 6

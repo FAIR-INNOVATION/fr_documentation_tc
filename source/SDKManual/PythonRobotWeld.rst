@@ -162,14 +162,13 @@
     "返回值", "錯誤碼 成功-0  失敗- errcode"
 
 設置擺動參數
-++++++++++++++++++++++++++++++++++
-.. versionchanged:: python SDK-v2.1.2
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
     
 .. csv-table:: 
     :stub-columns: 1
     :widths: 10 30
 
-    "原型", "``WeaveSetPara(weaveNum, weaveType, weaveFrequency, weaveIncStayTime, weaveRange, weaveLeftRange, weaveRightRange, additionalStayTime, weaveLeftStayTime, weaveRightStayTime, weaveCircleRadio, weaveStationary, weaveYawAngle, weaveRotAngle)``"
+    "原型", "``WeaveSetPara(weaveNum, weaveType, weaveFrequency, weaveIncStayTime, weaveRange, weaveLeftRange, weaveRightRange, additionalStayTime, weaveLeftStayTime, weaveRightStayTime, weaveCircleRadio, weaveStationary, weaveYawAngle, weaveRotAngle, weavePendulumLength, weavePendulumAngle)``"
     "描述", "設置擺動參數"
     "必選參數", "- ``weaveNum``： 擺焊參數配置編號
     - ``weaveType``： 擺動類型 0-平面三角波擺動；1-垂直L型三角波擺動；2-順時針圓形擺動；3-逆時針圓形擺動；4-平面正弦波擺動；5-垂直L型正弦波擺動；6-垂直三角波擺動；7-垂直正弦波擺動
@@ -183,8 +182,11 @@
     - ``weaveRightStayTime``：  擺動右停留時間(ms)
     - ``weaveCircleRadio``： 圓形擺動-回調比率(0-100%)
     - ``weaveStationary``： 擺動位置等待，0-等待時間內位置繼續移動；1-等待時間內位置靜止"
-    "默認參數", "- ``weaveYawAngle``： 擺動方向方位角（繞擺動Z軸旋轉），單位°,默認0
-    - ``weaveRotAngle``： 擺動方向方位角（繞擺動X軸旋轉），單位°,默認0"
+    "默認參數", "
+    - ``weaveYawAngle``： 擺動方向方位角（繞擺動Z軸旋轉），單位°,默認0
+    - ``weaveRotAngle``： 擺動方向方位角（繞擺動X軸旋轉），單位°,默認0
+    - ``weavePendulumLength``： 搖槍擺動的擺長，單位mm，默認0
+    - ``weavePendulumAngle``： 搖槍擺動的擺角，單位°，默認0"
     "返回值", "錯誤碼 成功-0  失敗- errcode"
 
 設置焊接參數代碼示例
@@ -2235,3 +2237,562 @@
 
     if __name__ == "__main__":
         main()    
+
+搖槍擺動參數設置代碼示例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+.. code-block:: python
+    :linenos:
+
+    from fairino import Robot
+    import time
+
+    def main():
+        # Establish connection with the robot controller
+        robot = Robot.RPC('192.168.58.2')
+        time.sleep(0.5)  # Wait for connection and data reception
+
+        print("========== Weave with Swing Test ==========")
+
+        # Joint positions
+        j1 = [-72.561, -38.933, 92.047, -143.101, -90.000, 17.439]
+        j2 = [-100.211, -44.358, 105.565, -151.192, -90.007, -10.211]
+
+        # Cartesian poses
+        desc_pos1 = [-300.008, 599.999, -199.999, -0.013, -0.004, 0.000]
+        desc_pos2 = [-0.004, 599.977, -200.038, -0.017, -0.004, 0.000]
+
+        offset_pos = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        epos = [0.0, 0.0, 0.0, 0.0]
+
+        tool = 1
+        user = 0
+        vel = 100.0
+        acc = 100.0
+        ovl = 100.0
+        oacc = 100.0
+        blendR = -1.0
+        flag = 0
+        search = 0
+        blendMode = 0
+        velAccMode = 0
+
+        # Set speed to 5%
+        robot.SetSpeed(5)
+
+        # Set weave parameters
+        rtn = robot.WeaveSetPara(0, 10, 1.000000, 0, 2.000000, 0.000000, 0.000000, 0, 50, 80, 0, 1, 0.000000, 0.000000, 20, 15)
+        print(f"WeaveSetPara rtn is: {rtn}")
+
+        # Move to start point
+        rtn = robot.MoveJ(joint_pos=j1, desc_pos=desc_pos1, tool=tool, user=user,
+                        vel=vel, acc=acc, ovl=ovl, exaxis_pos=epos,
+                        blendT=-1.0, offset_flag=flag, offset_pos=offset_pos)
+        print(f"movej errcode:{rtn}")
+
+        # Start weaving
+        robot.WeaveStart(0)
+
+        # MoveL with weaving
+        rtn = robot.MoveL(desc_pos=desc_pos2, tool=tool, user=user, joint_pos=j2,
+                        vel=vel, acc=acc, ovl=ovl, blendR=blendR, blendMode=blendMode,
+                        exaxis_pos=epos, search=search, offset_flag=flag, offset_pos=offset_pos,
+                        oacc=oacc, config=-1, velAccParamMode=velAccMode)
+        print(f"movel errcode:{rtn}")
+
+        # End weaving
+        robot.WeaveEnd(0)
+
+        time.sleep(1)
+
+        # Close connection
+        robot.CloseRPC()
+        time.sleep(1)
+
+    if __name__ == "__main__":
+        main()
+
+設置運動實時偏移代碼示例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: python
+    :linenos: 
+
+    from fairino import Robot
+    import time
+    import threading
+    import sys
+
+    def cart_offset_pos(robot):
+        """Background thread: read user input and set cartesian offset in real time"""
+        while True:
+            try:
+                # Print prompt on a new line to avoid mixing with motion logs
+                sys.stdout.write("\nPlease input offset y value: ")
+                sys.stdout.flush()
+                input_val = input()
+                input_val = float(input_val)
+                # Build offset pose with only y-axis offset
+                offset_pos = [0.0, input_val, 0.0, 0.0, 0.0, 0.0]
+                rtn = robot.SetCartOffsetRT(2, offset_pos)
+                print(f"\nSetCartOffsetRT(2, y={input_val}) rtn is {rtn}")
+            except ValueError:
+                print("\nInvalid number!")
+
+
+    def main():
+        # Establish connection with the robot controller
+        robot = Robot.RPC('192.168.58.2')
+        time.sleep(0.5)  # Wait for connection and data reception
+
+        # Start background thread for offset input
+        th = threading.Thread(target=cart_offset_pos, args=(robot,))
+        th.daemon = True
+        th.start()
+
+        # Define motion points
+        j1 = [-72.561, -38.933, 92.047, -143.101, -90.000, 17.439]
+        j2 = [-100.211, -44.358, 105.565, -151.192, -90.007, -10.211]
+        d1 = [-300.008, 599.999, -199.999, -0.013, -0.004, 0.000]
+        d2 = [-0.004, 599.977, -200.038, -0.017, -0.004, 0.000]
+
+        ex = [0.0, 0.0, 0.0, 0.0]
+        zeroOff = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+        # Infinite loop: MoveL back and forth between two points
+        while True:
+            rtn = robot.MoveL(desc_pos=d1, tool=1, user=0, joint_pos=j1,
+                            vel=100, acc=100, ovl=100, blendR=-1, blendMode=0,
+                            exaxis_pos=ex, search=0, offset_flag=0, offset_pos=zeroOff,
+                            oacc=100, config=0, velAccParamMode=0, overSpeedStrategy=0, speedPercent=10)
+            print(f"\nMoveL j1->d1 rtn: {rtn}")
+
+            rtn = robot.MoveL(desc_pos=d2, tool=1, user=0, joint_pos=j2,
+                            vel=100, acc=100, ovl=100, blendR=-1, blendMode=0,
+                            exaxis_pos=ex, search=0, offset_flag=0, offset_pos=zeroOff,
+                            oacc=100, config=0, velAccParamMode=0, overSpeedStrategy=0, speedPercent=10)
+            print(f"\nMoveL j2->d2 rtn: {rtn}")
+
+        # Close connection (never reached due to infinite loop)
+        robot.CloseRPC()
+
+
+    if __name__ == "__main__":
+        main()
+
+設置焊接類型
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldType(self, type)``"
+    "描述", "設置焊接類型"
+    "必選參數", "
+    - ``type``: 0-電弧焊；1-激光焊
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"   
+
+設置焊機廠商
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldCompany(self, value)``"
+    "描述", "設置焊機廠商"
+    "必選參數", "
+    - ``value``: 101-麥格米特；102-OTC；103-松下；104-米勒；1001-everlast激光焊
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"   
+
+設置送絲速度
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldWFS(self, io_type, status)``"
+    "描述", "設置送絲速度"
+    "必選參數", "
+    - ``io_type``: 0-IO；1-UDP；2-modbusTCP
+    - ``status``: 送絲速度值
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"   
+
+設置焊接弧長
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldArcLen(self, io_type, status)``"
+    "描述", "設置焊接弧長"
+    "必選參數", "
+    - ``io_type``: 0-IO；1-UDP；2-modbusTCP
+    - ``status``: 弧長
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"   
+
+設置電弧控制值
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldArcCtrl(self, io_type, status)``"
+    "描述", "設置電弧控制值"
+    "必選參數", "
+    - ``io_type``: 0-IO；1-UDP；2-modbusTCP
+    - ``status``: 電弧控制值
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"  
+
+設置程序槽號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldSlot(self, io_type, status)``"
+    "描述", "設置程序槽號"
+    "必選參數", "
+    - ``io_type``: 0-IO；1-UDP；2-modbusTCP
+    - ``status``: 程序槽號值
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"  
+
+設置“禁止焊接”
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldDisable(self, io_type, status)``"
+    "描述", "設置`禁止焊接`DO"
+    "必選參數", "
+    - ``io_type``: 0-IO；1-UDP；2-modbusTCP
+    - ``status``: 0-關閉`禁止焊接`；1-開啟`禁止焊接`
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"  
+
+設置送絲速度UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetweldWFSUdpNum(self, udpNum)``"
+    "描述", "設置送絲速度UDP自定義控制字序號"
+    "必選參數", "
+    - ``udpNum``: UDP自定義控制字序號，默認44
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"  
+
+設置弧長UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldArcLenUdpNum(self, udpNum)``"
+    "描述", "設置弧長UDP自定義控制字序號"
+    "必選參數", "
+    - ``udpNum``: UDP自定義控制字序號，默認45
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"  
+
+設置電弧控制UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldArcCtrlUdpNum(self, udpNum)``"
+    "描述", "設置電弧控制UDP自定義控制字序號"
+    "必選參數", "
+    - ``udpNum``: UDP自定義控制字序號，默認46
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"  
+
+設置程序槽號UDP自定義控制字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldSlotUdpNum(self, udpNum)``"
+    "描述", "設置程序槽號UDP自定義控制字序號"
+    "必選參數", "
+    - ``udpNum``: UDP自定義控制字序號，默認47
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode"  
+
+設置“禁止焊接”UDP擴展DO序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldDisableExtDoNum(self, DONum)``"
+    "描述", "設置`禁止焊接`UDP擴展DO序號"
+    "必選參數", "
+    - ``DONum``: UDP擴展DO序號，默認18
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode" 
+
+設置“協同狀態”UDP擴展DI序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldSynStateExtDINum(self, DINum)``"
+    "描述", "設置`協同狀態`UDP擴展DI序號"
+    "必選參數", "
+    - ``DINum``: UDP擴展DI序號，默認-1不啟用
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode" 
+
+獲取“協同狀態”
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``GetWeldSynState(self, io_type)``"
+    "描述", "獲取`協同狀態`"
+    "必選參數", "
+    - ``io_type``: 0-IO；1-UDP；2-modbusTCP
+    - ``synState``: 0-非協同；1-協同
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode" 
+
+設置“送絲速度”UDP自定義狀態字序號
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``SetWeldWfsFeedbackUdpNum(self, udpNum)``"
+    "描述", "設置`送絲速度`UDP自定義狀態字序號"
+    "必選參數", "
+    - ``udpNum``: UDP自定義狀態字序號，默認47
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode" 
+
+獲取“送絲速度”當前值
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. csv-table:: 
+    :stub-columns: 1
+    :widths: 10 30
+
+    "原型", "``GetWeldWfsFeedback(self, io_type)``"
+    "描述", "獲取`送絲速度`當前值"
+    "必選參數", "
+    - ``io_type``: 0-IO；1-UDP；2-modbusTCP
+    - ``weldWfsFdbk``: 當前送絲速度
+    "
+    "默認參數", "無"
+    "返回值", "錯誤碼 成功-0  失敗- errcode" 
+
+焊機設置&反饋打印代碼示例
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+.. code-block:: python
+    :linenos: 
+
+    from fairino import Robot
+    import time
+
+    from fairino.Robot import AddRobotRealtimeState, RobotState
+
+
+    def test_weld_set_param(robot):
+        """Weld machine set parameter test (observe PLC D242~D249, D257.2)"""
+        print("\n========== Weld Set Param Test ==========")
+
+        j1 = [-143.902, -59.161, 101.339, -130.844, -90.116, -56.026]
+        j2 = [-112.507, -77.118, 129.920, -141.195, -89.783, -24.639]
+        d1 = [436.675, 437.436, 148.030, 178.907, 0.265, 1.550]
+        d2 = [75.368, 437.428, 148.031, 178.907, 0.265, 1.549]
+        ex = [0.0, 0.0, 0.0, 0.0]
+        zeroOff = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+        # 1) Select arc welding + Miller welder; io_type=1 means UDP link
+        rtn = robot.SetWeldType(0)  # 0-arc welding, 1-laser welding
+        print(f"SetWeldType(arc): {rtn}")
+        rtn = robot.SetWeldCompany(104)  # 104-Miller
+        print(f"SetWeldCompany(Miller): {rtn}")
+        rtn = robot.ExtDevLoadUDPDriver()  # Establish robot UDP peripheral communication
+        print(f"ExtDevLoadUDPDriver: {rtn}")
+        time.sleep(2)
+
+        rtn = robot.MoveL(desc_pos=d1, tool=0, user=0, joint_pos=j1,
+                        vel=100, acc=100, ovl=100, blendR=-1, blendMode=0,
+                        exaxis_pos=ex, search=0, offset_flag=0, offset_pos=zeroOff,
+                        oacc=100, config=0, velAccParamMode=0, overSpeedStrategy=0, speedPercent=10)
+        print(f"moveL errcode:{rtn}")
+
+        # 2) Default control words 44~47 -> D242~D245
+        rtn = robot.SetweldWFSUdpNum(44)
+        print(f"SetweldWFSUdpNum(44): {rtn}")
+        rtn = robot.SetWeldArcLenUdpNum(45)
+        print(f"SetWeldArcLenUdpNum(45): {rtn}")
+        rtn = robot.SetWeldArcCtrlUdpNum(46)
+        print(f"SetWeldArcCtrlUdpNum(46): {rtn}")
+        rtn = robot.SetWeldSlotUdpNum(47)
+        print(f"SetWeldSlotUdpNum(47): {rtn}")
+        time.sleep(3)
+
+        rtn = robot.SetWeldWFS(1, 300.0)  # Wire feed speed 300
+        print(f"SetWeldWFS(300): {rtn}")
+        rtn = robot.SetWeldArcLen(1, 0)  # Arc length 0 (500 is middle value)
+        print(f"SetWeldArcLen(0): {rtn}")
+        rtn = robot.SetWeldArcCtrl(1, 25)  # Arc control 25 (default)
+        print(f"SetWeldArcCtrl(25): {rtn}")
+        rtn = robot.SetWeldSlot(1, 1)  # Program slot 1
+        print(f"SetWeldSlot(1): {rtn}")
+        print(">>> Please confirm PLC D242~D245 updated to 300/0/25/1")
+        time.sleep(3)
+
+        rtn = robot.MoveL(desc_pos=d2, tool=0, user=0, joint_pos=j2,
+                        vel=100, acc=100, ovl=100, blendR=-1, blendMode=0,
+                        exaxis_pos=ex, search=0, offset_flag=0, offset_pos=zeroOff,
+                        oacc=100, config=0, velAccParamMode=0, overSpeedStrategy=0, speedPercent=10)
+        print(f"moveL errcode:{rtn}")
+
+        # 3) Custom control words 48~51 -> D246~D249
+        rtn = robot.SetweldWFSUdpNum(48)
+        print(f"SetweldWFSUdpNum(48): {rtn}")
+        rtn = robot.SetWeldArcLenUdpNum(49)
+        print(f"SetWeldArcLenUdpNum(49): {rtn}")
+        rtn = robot.SetWeldArcCtrlUdpNum(50)
+        print(f"SetWeldArcCtrlUdpNum(50): {rtn}")
+        rtn = robot.SetWeldSlotUdpNum(51)
+        print(f"SetWeldSlotUdpNum(51): {rtn}")
+        time.sleep(3)
+
+        # 4) Write same control words (48~51) for 10 cycles, each value +1 per round
+        for i in range(1, 11):
+            wfs = 350.0 + i
+            arcLen = 10 + i
+            arcCtrl = 30 + i
+            slot = 1 + (i - 1) % 8  # Slot range 1~8, wrap around
+
+            rtn = robot.SetWeldWFS(1, wfs)
+            rtn = robot.SetWeldArcLen(1, arcLen)
+            rtn = robot.SetWeldArcCtrl(1, arcCtrl)
+            rtn = robot.SetWeldSlot(1, slot)
+
+            print(f">>> [{i}/10] D246~D249 should update to {wfs}/{arcLen}/{arcCtrl}/{slot}")
+            time.sleep(0.5)
+
+        rtn = robot.MoveL(desc_pos=d1, tool=0, user=0, joint_pos=j1,
+                        vel=100, acc=100, ovl=100, blendR=-1, blendMode=0,
+                        exaxis_pos=ex, search=0, offset_flag=0, offset_pos=zeroOff,
+                        oacc=100, config=0, velAccParamMode=0, overSpeedStrategy=0, speedPercent=10)
+        print(f"moveL errcode:{rtn}")
+
+        # 5) Disable welding: extended DO default 18 -> D257.2
+        rtn = robot.SetWeldDisableExtDoNum(18)
+        print(f"SetWeldDisableExtDoNum(18): {rtn}")
+        rtn = robot.SetWeldDisable(1, 1)
+        print(f"SetWeldDisable(1): {rtn}")
+        print(">>> Please confirm PLC D257.2 is set to 1, auto restore to 0 after 5 seconds")
+        time.sleep(1.5)
+        rtn = robot.SetWeldDisable(1, 0)
+        print(f"SetWeldDisable(0): {rtn}")
+
+        rtn = robot.MoveL(desc_pos=d2, tool=0, user=0, joint_pos=j2,
+                        vel=100, acc=100, ovl=100, blendR=-1, blendMode=0,
+                        exaxis_pos=ex, search=0, offset_flag=0, offset_pos=zeroOff,
+                        oacc=100, config=0, velAccParamMode=0, overSpeedStrategy=0, speedPercent=10)
+        print(f"moveL errcode:{rtn}")
+
+
+    def test_weld_feedback(robot):
+        """Weld machine feedback print test"""
+        print("\n========== Weld Feedback Test ==========")
+
+        rtn = robot.SetWeldType(0)  # 0-arc welding, 1-laser welding
+        print(f"SetWeldType(arc): {rtn}")
+        rtn = robot.SetWeldCompany(104)  # 104-Miller
+        print(f"SetWeldCompany(Miller): {rtn}")
+        rtn = robot.ExtDevLoadUDPDriver()  # Establish robot UDP peripheral communication
+        print(f"ExtDevLoadUDPDriver: {rtn}")
+        rtn = robot.SetWeldSynStateExtDINum(0)  # Set sync state DI
+        print(f"SetWeldSynStateExtDINum: {rtn}")
+        rtn = robot.SetWeldWfsFeedbackUdpNum(47)  # Set wire feed speed feedback UDP status word number
+        print(f"SetWeldWfsFeedbackUdpNum(47): {rtn}")
+        time.sleep(3)
+
+        count = 1800
+        for i in range(count):
+            # Get robot real-time state (voltage/current)
+            stateRtn, pkg = robot.GetRobotRealTimeState()
+
+            # Get wire feed speed feedback (io_type=1 UDP)
+            wfsRtn, wfs = robot.GetWeldWfsFeedback(1)
+
+            # Get sync state (io_type=1 UDP)
+            synRtn, synState = robot.GetWeldSynState(1)
+            # Get robot error code
+            errRtn, errorcode = robot.GetRobotErrorCode()
+
+            print(f"[{i}] Voltage={pkg.weldVoltage:.2f}V Current={pkg.weldCurrent:.2f}A "
+                f"WFS={wfs:.2f}(rtn={wfsRtn}) Sync={synState}(rtn={synRtn}) "
+                f"MainErr={errorcode[0]} SubErr={errorcode[1]}(rtn={errRtn}) stateRtn={stateRtn}")
+            print(f"pkg.jt_cur_pos[5]: {pkg.jt_cur_pos[5]}")
+            time.sleep(0.5)
+
+
+    def main():
+        # Establish connection with the robot controller
+        rtn = AddRobotRealtimeState([
+            RobotState.WeldVoltage,
+            RobotState.WeldCurrent,
+        ])
+
+        robot = Robot.RPC('192.168.58.2')
+        time.sleep(0.5)  # Wait for connection and data reception
+
+        # Run the desired test (uncomment one at a time)
+        # test_weld_set_param(robot)
+        test_weld_feedback(robot)
+        # Close connection
+        robot.CloseRPC()
+
+
+    if __name__ == "__main__":
+        main()
