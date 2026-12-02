@@ -98,6 +98,6 @@
             <span class="badge-official" style="background:rgba(22,163,74,0.1);color:#16a34a;font-size:16px;padding:2px 8px;border-radius:4px;">官方</span>
             <span class="badge-official" style="background:rgba(127, 182, 228, 0.1);color:#2563eb;font-size:16px;padding:2px 8px;border-radius:4px;margin-left:8px;">v1.2.0</span>
             <div style="display:flex;gap:8px;margin-left:auto;">
-               <a href="_static/_doc/上下料Cap软件用户手册-V1.2.0.pdf" class="sd-btn sd-btn-outline-primary sd-btn-sm" style="border:1px solid #e5e5e5;border-radius:8px;padding:5px 12px;font-size:16px;color:#1a1a1a;background:#fff;text-decoration:none;">使用者手冊</a>
-               <a href="_static/_doc/TendingCap-v1.2.0.plugin" class="sd-btn sd-btn-primary sd-btn-sm" download style="border-radius:8px;padding:5px 12px;font-size:16px;background:#1a1a1a;color:#fff;border:1px solid #1a1a1a;text-decoration:none;">下載</a>
+               <a href="https://console.box.lenovo.com/l/W0TVNZ" class="sd-btn sd-btn-outline-primary sd-btn-sm" style="border:1px solid #e5e5e5;border-radius:8px;padding:5px 12px;font-size:16px;color:#1a1a1a;background:#fff;text-decoration:none;">使用者手冊</a>
+               <a href="https://console.box.lenovo.com/l/x1dPTA" class="sd-btn sd-btn-primary sd-btn-sm" download style="border-radius:8px;padding:5px 12px;font-size:16px;background:#1a1a1a;color:#fff;border:1px solid #1a1a1a;text-decoration:none;">下載</a>
             </div>
