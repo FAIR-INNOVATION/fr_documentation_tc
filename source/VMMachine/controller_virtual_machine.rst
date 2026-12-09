@@ -14,7 +14,7 @@
 
 手冊以 VirtualBox 為例進行說明。
 
-在瀏覽器中搜尋 VirtualBox 官網，或直接存取https://www.virtualbox.org/wiki/Downloads 下載安裝套件，下載後按預設配置安裝即可。
+在瀏覽器中搜尋 VirtualBox 官網，或直接存取 https://www.virtualbox.org/wiki/Downloads 下載安裝套件，下載後按預設配置安裝即可。
 
 本手冊操作演示所用版本：Version 7.1.12。
 
